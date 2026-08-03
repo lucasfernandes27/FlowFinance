@@ -1,37 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { formatCurrency, getMonthNameFull, getMonthName } from '@/lib/format';
-import { DEFAULT_CATEGORIES } from '@/lib/categories';
+import { useMonthlySummaries } from '@/hooks/useFinanceData';
+import { formatCurrency, getMonthNameFull } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
+import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { CalendarClock, TrendingUp, TrendingDown, Sparkles, ChevronRight, ChevronLeft } from 'lucide-react';
 
 export default function MonthlySummary() {
-  const [summaries, setSummaries] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: summaries = [], isLoading: loading, isError, refetch } = useMonthlySummaries();
   const [generating, setGenerating] = useState(false);
   const [selectedSummary, setSelectedSummary] = useState(null);
   const [selMonth, setSelMonth] = useState(new Date().getMonth());
   const [selYear, setSelYear] = useState(new Date().getFullYear());
-
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    try {
-      let cats = await base44.entities.Category.list();
-      if (cats.length === 0) cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
-      setCategories(cats);
-      const txns = await base44.entities.Transaction.list('-date', 500);
-      setTransactions(txns);
-      const sums = await base44.entities.MonthlySummary.list('-created_date', 50);
-      setSummaries(sums);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const changeMonth = (delta) => {
     let m = selMonth + delta, y = selYear;
@@ -43,60 +25,13 @@ export default function MonthlySummary() {
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      const monthTxns = transactions.filter(t => {
-        const d = new Date(t.date + 'T00:00:00');
-        return d.getMonth() === selMonth && d.getFullYear() === selYear;
+      const response = await base44.functions.invoke('generateMonthlySummary', {
+        month: selMonth + 1,
+        year: selYear,
       });
-      const prevMonth = selMonth === 0 ? 11 : selMonth - 1;
-      const prevYear = selMonth === 0 ? selYear - 1 : selYear;
-      const prevTxns = transactions.filter(t => {
-        const d = new Date(t.date + 'T00:00:00');
-        return d.getMonth() === prevMonth && d.getFullYear() === prevYear;
-      });
-
-      const total = monthTxns.reduce((s, t) => s + t.amount, 0);
-      const prevTotal = prevTxns.reduce((s, t) => s + t.amount, 0);
-      const compPct = prevTotal > 0 ? ((total - prevTotal) / prevTotal) * 100 : 0;
-
-      const byCategory = categories.map(cat => {
-        const catTxns = monthTxns.filter(t => t.category_name === cat.name);
-        return { name: cat.name, amount: catTxns.reduce((s, t) => s + t.amount, 0), color: cat.color, icon: cat.icon };
-      }).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
-
-      const byLocation = {};
-      monthTxns.forEach(t => { if (t.location) byLocation[t.location] = (byLocation[t.location] || 0) + t.amount; });
-      const topLocations = Object.entries(byLocation).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount).slice(0, 5);
-
-      const existing = summaries.find(s => s.month === selMonth + 1 && s.year === selYear);
-      const prompt = `Atue como consultor financeiro. Com base nos dados de gastos, gere 3 sugestões práticas de economia para o próximo mês.
-Mês: ${getMonthNameFull(selMonth)}/${selYear}
-Total gasto: R$ ${total.toFixed(2)}
-Total mês anterior: R$ ${prevTotal.toFixed(2)}
-Variação: ${compPct.toFixed(0)}%
-Categorias: ${byCategory.map(c => `${c.name} (R$ ${c.amount.toFixed(2)})`).join(', ')}
-Locais: ${topLocations.map(l => `${l.name} (R$ ${l.amount.toFixed(2)})`).join(', ')}`;
-
-      const llmResult = await base44.integrations.Core.InvokeLLM({
-        prompt,
-        response_json_schema: { type: 'object', properties: { suggestions: { type: 'string' } }, required: ['suggestions'] },
-      });
-
-      const summaryData = {
-        month: selMonth + 1, year: selYear, total_spent: total,
-        previous_month_spent: prevTotal, comparison_percentage: compPct,
-        top_categories: byCategory.slice(0, 5), top_locations: topLocations,
-        suggestions: llmResult.suggestions || '',
-      };
-
-      if (existing) {
-        const updated = await base44.entities.MonthlySummary.update(existing.id, summaryData);
-        setSummaries(summaries.map(s => s.id === existing.id ? updated : s));
-        setSelectedSummary(updated);
-      } else {
-        const created = await base44.entities.MonthlySummary.create(summaryData);
-        setSummaries([created, ...summaries]);
-        setSelectedSummary(created);
-      }
+      const summary = response.data.summary;
+      queryClient.invalidateQueries(['monthlySummaries']);
+      setSelectedSummary(summary);
     } catch (error) {
       console.error(error);
     } finally {
@@ -104,13 +39,8 @@ Locais: ${topLocations.map(l => `${l.name} (R$ ${l.amount.toFixed(2)})`).join(',
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState />;
+  if (isError && summaries.length === 0) return <ErrorState onRetry={refetch} />;
 
   if (selectedSummary) {
     const s = selectedSummary;

@@ -1,0 +1,48 @@
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { DEFAULT_CATEGORIES } from '@/lib/categories';
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
+      let cats = await base44.entities.Category.list();
+      if (cats.length === 0) {
+        cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
+      }
+      return cats;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useTransactions() {
+  return useQuery({
+    queryKey: ['transactions'],
+    queryFn: () => base44.entities.Transaction.list('-date', 500),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useBudget() {
+  return useQuery({
+    queryKey: ['budget'],
+    queryFn: async () => {
+      const now = new Date();
+      const budgets = await base44.entities.Budget.filter({
+        month: now.getMonth() + 1,
+        year: now.getFullYear(),
+      });
+      return budgets[0] || null;
+    },
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useMonthlySummaries() {
+  return useQuery({
+    queryKey: ['monthlySummaries'],
+    queryFn: () => base44.entities.MonthlySummary.list('-created_date', 50),
+    staleTime: 60 * 1000,
+  });
+}

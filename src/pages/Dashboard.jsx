@@ -1,68 +1,52 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useCategories, useTransactions, useBudget } from '@/hooks/useFinanceData';
 import { formatCurrency, getMonthNameFull } from '@/lib/format';
-import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import TransactionCard from '@/components/transactions/TransactionCard';
 import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
-import CategoryIcon from '@/components/categories/CategoryIcon';
+import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, TrendingUp, ChevronRight, Wallet } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Wallet } from 'lucide-react';
 
 export default function Dashboard() {
-  const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [budget, setBudget] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const [now] = useState(() => new Date());
 
-  useEffect(() => { loadData(); }, []);
+  const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
+  const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
+  const { data: budget, isLoading: budgetLoading } = useBudget();
 
-  const loadData = async () => {
-    try {
-      let cats = await base44.entities.Category.list();
-      if (cats.length === 0) cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
-      setCategories(cats);
+  const loading = catLoading || txnLoading || budgetLoading;
 
-      const txns = await base44.entities.Transaction.list('-date', 200);
-      setTransactions(txns);
-
-      const now = new Date();
-      const budgets = await base44.entities.Budget.filter({ month: now.getMonth() + 1, year: now.getFullYear() });
-      setBudget(budgets[0] || null);
-    } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const now = new Date();
-  const monthTxns = transactions.filter(t => {
+  const monthTxns = useMemo(() => transactions.filter(t => {
     const d = new Date(t.date + 'T00:00:00');
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
+  }), [transactions, now]);
 
-  const totalSpent = monthTxns.reduce((sum, t) => sum + t.amount, 0);
+  const totalSpent = useMemo(() => monthTxns.reduce((sum, t) => sum + t.amount, 0), [monthTxns]);
 
-  const categoryBreakdown = categories.map(cat => {
+  const categoryBreakdown = useMemo(() => categories.map(cat => {
     const catTxns = monthTxns.filter(t => t.category_name === cat.name);
     return {
       name: cat.name, value: catTxns.reduce((s, t) => s + t.amount, 0),
       color: cat.color, icon: cat.icon, limit: cat.monthly_limit,
     };
-  }).filter(c => c.value > 0).sort((a, b) => b.value - a.value);
+  }).filter(c => c.value > 0).sort((a, b) => b.value - a.value), [categories, monthTxns]);
 
   const recentTxns = transactions.slice(0, 6);
   const percentage = budget ? (totalSpent / budget.monthly_limit) * 100 : 0;
   const showAlert = budget && percentage >= (budget.alert_threshold || 80);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  const handleDelete = useCallback(async (txn) => {
+    await base44.entities.Transaction.delete(txn.id);
+    queryClient.invalidateQueries(['transactions']);
+  }, [queryClient]);
+
+  if (loading) return <LoadingState />;
+  if (txnError && transactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
+  if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
     <div className="px-4 pt-6 space-y-5">
@@ -128,10 +112,7 @@ export default function Dashboard() {
         ) : (
           <div className="space-y-2">
             {recentTxns.map(t => (
-              <TransactionCard key={t.id} transaction={t} onDelete={async (txn) => {
-                await base44.entities.Transaction.delete(txn.id);
-                setTransactions(transactions.filter(t => t.id !== txn.id));
-              }} />
+              <TransactionCard key={t.id} transaction={t} onDelete={handleDelete} />
             ))}
           </div>
         )}

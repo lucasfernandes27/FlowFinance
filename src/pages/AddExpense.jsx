@@ -1,15 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { DEFAULT_CATEGORIES, PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS } from '@/lib/categories';
+import { useCategories } from '@/hooks/useFinanceData';
+import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS } from '@/lib/categories';
 import { todayStr } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
+import { LoadingState } from '@/components/ui/PageState';
 import { ChevronLeft, Check, X } from 'lucide-react';
 
 export default function AddExpense() {
   const navigate = useNavigate();
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: categories = [], isLoading: loading } = useCategories();
   const [saving, setSaving] = useState(false);
   const [showNewCat, setShowNewCat] = useState(false);
 
@@ -24,20 +27,6 @@ export default function AddExpense() {
   const [newCatColor, setNewCatColor] = useState(COLOR_PALETTE[1]);
   const [newCatIcon, setNewCatIcon] = useState('ShoppingBag');
 
-  useEffect(() => { loadCategories(); }, []);
-
-  const loadCategories = async () => {
-    try {
-      let cats = await base44.entities.Category.list();
-      if (cats.length === 0) cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
-      setCategories(cats);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleSave = async () => {
     if (!amount || !selectedCat) return;
     setSaving(true);
@@ -47,6 +36,7 @@ export default function AddExpense() {
         category_name: selectedCat.name, category_color: selectedCat.color, category_icon: selectedCat.icon,
         location: location || undefined, payment_method: paymentMethod, description: description || undefined,
       });
+      queryClient.invalidateQueries(['transactions']);
       navigate('/');
     } catch (error) {
       console.error(error);
@@ -60,7 +50,7 @@ export default function AddExpense() {
       const created = await base44.entities.Category.create({
         name: newCatName, color: newCatColor, icon: newCatIcon, is_default: false,
       });
-      setCategories([...categories, created]);
+      queryClient.invalidateQueries(['categories']);
       setSelectedCat(created);
       setShowNewCat(false);
       setNewCatName('');
@@ -69,13 +59,7 @@ export default function AddExpense() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState />;
 
   return (
     <div className="px-4 pt-6 pb-24">

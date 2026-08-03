@@ -1,44 +1,36 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { useCategories, useTransactions, useBudget } from '@/hooks/useFinanceData';
 import { formatCurrency, getMonthNameFull } from '@/lib/format';
-import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import BudgetProgress from '@/components/budget/BudgetProgress';
+import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { Check, Wallet } from 'lucide-react';
 
 export default function BudgetSettings() {
-  const [categories, setCategories] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [budget, setBudget] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  const now = new Date();
+  const queryClient = useQueryClient();
+  const [now] = useState(() => new Date());
   const [monthlyLimit, setMonthlyLimit] = useState('');
   const [alertThreshold, setAlertThreshold] = useState(80);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => { loadData(); }, []);
+  const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
+  const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
+  const { data: budget, isLoading: budgetLoading } = useBudget();
 
-  const loadData = async () => {
-    try {
-      let cats = await base44.entities.Category.list();
-      if (cats.length === 0) cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
-      setCategories(cats);
+  const loading = catLoading || txnLoading || budgetLoading;
 
-      const txns = await base44.entities.Transaction.list('-date', 500);
-      setTransactions(txns);
-
-      const budgets = await base44.entities.Budget.filter({ month: now.getMonth() + 1, year: now.getFullYear() });
-      if (budgets[0]) {
-        setBudget(budgets[0]);
-        setMonthlyLimit(String(budgets[0].monthly_limit));
-        setAlertThreshold(budgets[0].alert_threshold || 80);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (budget) {
+      setMonthlyLimit(String(budget.monthly_limit));
+      setAlertThreshold(budget.alert_threshold || 80);
     }
-  };
+  }, [budget]);
+
+  const monthTxns = useMemo(() => transactions.filter(t => {
+    const d = new Date(t.date + 'T00:00:00');
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }), [transactions, now]);
 
   const handleSave = async () => {
     if (!monthlyLimit) return;
@@ -51,12 +43,11 @@ export default function BudgetSettings() {
         year: now.getFullYear(),
       };
       if (budget) {
-        const updated = await base44.entities.Budget.update(budget.id, data);
-        setBudget(updated);
+        await base44.entities.Budget.update(budget.id, data);
       } else {
-        const created = await base44.entities.Budget.create(data);
-        setBudget(created);
+        await base44.entities.Budget.create(data);
       }
+      queryClient.invalidateQueries(['budget']);
     } catch (error) {
       console.error(error);
     } finally {
@@ -66,25 +57,16 @@ export default function BudgetSettings() {
 
   const handleCategoryLimit = async (catId, limit) => {
     try {
-      const updated = await base44.entities.Category.update(catId, { monthly_limit: limit ? parseFloat(limit) : null });
-      setCategories(categories.map(c => c.id === catId ? updated : c));
+      await base44.entities.Category.update(catId, { monthly_limit: limit ? parseFloat(limit) : null });
+      queryClient.invalidateQueries(['categories']);
     } catch (error) {
       console.error(error);
     }
   };
 
-  const monthTxns = transactions.filter(t => {
-    const d = new Date(t.date + 'T00:00:00');
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState />;
+  if (txnError && transactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
+  if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
     <div className="px-4 pt-6 pb-24 space-y-5">

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -14,11 +15,11 @@ import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import AppLayout from '@/components/layout/AppLayout';
-import Dashboard from '@/pages/Dashboard';
-import AddExpense from '@/pages/AddExpense';
-import Analysis from '@/pages/Analysis';
-import BudgetSettings from '@/pages/BudgetSettings';
-import MonthlySummary from '@/pages/MonthlySummary';
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const AddExpense = lazy(() => import('@/pages/AddExpense'));
+const Analysis = lazy(() => import('@/pages/Analysis'));
+const BudgetSettings = lazy(() => import('@/pages/BudgetSettings'));
+const MonthlySummary = lazy(() => import('@/pages/MonthlySummary'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -37,6 +38,7 @@ const AuthenticatedApp = () => {
   }
 
   return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -53,6 +55,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 

@@ -1,34 +1,19 @@
-import { useState, useEffect, useMemo } from 'react';
-import { base44 } from '@/api/base44Client';
-import { formatCurrency, formatCurrencyShort, getMonthName, getMonthNameFull } from '@/lib/format';
-import { DEFAULT_CATEGORIES } from '@/lib/categories';
+import { useState, useMemo } from 'react';
+import { useCategories, useTransactions } from '@/hooks/useFinanceData';
+import { formatCurrency, getMonthName, getMonthNameFull } from '@/lib/format';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import MonthlyBars from '@/components/charts/MonthlyBars';
 import CategoryIcon from '@/components/categories/CategoryIcon';
+import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, MapPin, Lightbulb } from 'lucide-react';
 
 export default function Analysis() {
-  const [transactions, setTransactions] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
+  const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
   const [selMonth, setSelMonth] = useState(new Date().getMonth());
   const [selYear, setSelYear] = useState(new Date().getFullYear());
 
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    try {
-      let cats = await base44.entities.Category.list();
-      if (cats.length === 0) cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
-      setCategories(cats);
-      const txns = await base44.entities.Transaction.list('-date', 500);
-      setTransactions(txns);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loading = catLoading || txnLoading;
 
   const monthData = useMemo(() => {
     const monthTxns = transactions.filter(t => {
@@ -117,13 +102,9 @@ export default function Analysis() {
     setSelMonth(m); setSelYear(y);
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-primary rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState />;
+  if (txnError && transactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
+  if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
     <div className="px-4 pt-6 pb-24 space-y-5">
