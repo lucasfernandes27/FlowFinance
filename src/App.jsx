@@ -21,7 +21,7 @@ import BudgetSettings from '@/pages/BudgetSettings';
 import MonthlySummary from '@/pages/MonthlySummary';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
