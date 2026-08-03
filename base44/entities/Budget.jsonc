@@ -1,0 +1,28 @@
+{
+  "name": "Budget",
+  "type": "object",
+  "properties": {
+    "monthly_limit": {
+      "type": "number",
+      "title": "Limite mensal geral"
+    },
+    "alert_threshold": {
+      "type": "number",
+      "default": 80,
+      "title": "Percentual de alerta"
+    },
+    "month": {
+      "type": "number",
+      "title": "M\u00eas"
+    },
+    "year": {
+      "type": "number",
+      "title": "Ano"
+    }
+  },
+  "required": [
+    "monthly_limit",
+    "month",
+    "year"
+  ]
+}
