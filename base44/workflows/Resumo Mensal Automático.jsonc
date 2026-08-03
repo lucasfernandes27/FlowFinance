@@ -1,0 +1,44 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 1 * *",
+      "one_time_date": null,
+      "timezone": "America/Recife",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Gera automaticamente o resumo de gastos do m\u00eas anterior no dia 1\u00ba de cada m\u00eas \u00e0s 9h",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "monthly_summary_auto",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "generate_summary": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "generateMonthlySummary"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Gerar resumo mensal",
+            "description": "Gera o resumo do m\u00eas anterior com IA"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Resumo Mensal Autom\u00e1tico"
+}
