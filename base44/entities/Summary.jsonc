@@ -1,0 +1,82 @@
+{
+  "name": "Summary",
+  "type": "object",
+  "properties": {
+    "period_type": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "title": "Tipo de per\u00edodo"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "In\u00edcio do per\u00edodo"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Fim do per\u00edodo"
+    },
+    "total_spent": {
+      "type": "number",
+      "title": "Total gasto"
+    },
+    "previous_period_spent": {
+      "type": "number",
+      "title": "Total do per\u00edodo anterior (ou m\u00e9dia)"
+    },
+    "comparison_percentage": {
+      "type": "number",
+      "title": "Compara\u00e7\u00e3o com per\u00edodo anterior (%)"
+    },
+    "top_categories": {
+      "type": "array",
+      "title": "Categorias de destaque",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "color": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "top_locations": {
+      "type": "array",
+      "title": "Locais com maior gasto",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "suggestions": {
+      "type": "string",
+      "title": "Sugest\u00f5es de economia"
+    }
+  },
+  "required": [
+    "period_type",
+    "period_start",
+    "period_end"
+  ]
+}

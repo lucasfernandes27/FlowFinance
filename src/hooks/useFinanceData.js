@@ -39,10 +39,10 @@ export function useBudget() {
   });
 }
 
-export function useMonthlySummaries() {
+export function useSummaries(periodType) {
   return useQuery({
-    queryKey: ['monthlySummaries'],
-    queryFn: () => base44.entities.MonthlySummary.list('-created_date', 50),
+    queryKey: ['summaries', periodType],
+    queryFn: () => base44.entities.Summary.filter({ period_type: periodType }, '-created_date', 50),
     staleTime: 60 * 1000,
   });
 }

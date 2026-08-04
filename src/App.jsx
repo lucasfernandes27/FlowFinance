@@ -19,7 +19,7 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const AddExpense = lazy(() => import('@/pages/AddExpense'));
 const Analysis = lazy(() => import('@/pages/Analysis'));
 const BudgetSettings = lazy(() => import('@/pages/BudgetSettings'));
-const MonthlySummary = lazy(() => import('@/pages/MonthlySummary'));
+const Summary = lazy(() => import('@/pages/Summary'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -50,7 +50,7 @@ const AuthenticatedApp = () => {
           <Route path="/adicionar" element={<AddExpense />} />
           <Route path="/analise" element={<Analysis />} />
           <Route path="/orcamento" element={<BudgetSettings />} />
-          <Route path="/resumo" element={<MonthlySummary />} />
+          <Route path="/resumo" element={<Summary />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
