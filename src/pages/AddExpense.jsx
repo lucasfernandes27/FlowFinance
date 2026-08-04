@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useCategories, usePlannedBudgets } from '@/hooks/useFinanceData';
+import { useCategories, usePlannedBudgets, usePlaces } from '@/hooks/useFinanceData';
 import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS } from '@/lib/categories';
 import { todayStr } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
@@ -14,9 +14,13 @@ export default function AddExpense() {
   const queryClient = useQueryClient();
   const { data: categories = [], isLoading: loading } = useCategories();
   const { data: plannedBudgets = [] } = usePlannedBudgets();
+  const { data: places = [] } = usePlaces();
   const [saving, setSaving] = useState(false);
   const [showNewCat, setShowNewCat] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState('');
+  const [selectedPlace, setSelectedPlace] = useState('');
+  const [showNewPlace, setShowNewPlace] = useState(false);
+  const [newPlaceName, setNewPlaceName] = useState('');
 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayStr());
@@ -38,6 +42,8 @@ export default function AddExpense() {
         category_name: selectedCat.name, category_color: selectedCat.color, category_icon: selectedCat.icon,
         location: location || undefined, payment_method: paymentMethod, description: description || undefined,
         budget_id: selectedBudget || undefined,
+        place_id: selectedPlace || undefined,
+        place_name: places.find(p => p.id === selectedPlace)?.name || undefined,
       });
       queryClient.invalidateQueries(['transactions']);
       navigate('/');
@@ -57,6 +63,19 @@ export default function AddExpense() {
       setSelectedCat(created);
       setShowNewCat(false);
       setNewCatName('');
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleCreatePlace = async () => {
+    if (!newPlaceName) return;
+    try {
+      const created = await base44.entities.Place.create({ name: newPlaceName });
+      queryClient.invalidateQueries(['places']);
+      setSelectedPlace(created.id);
+      setShowNewPlace(false);
+      setNewPlaceName('');
     } catch (error) {
       console.error(error);
     }
@@ -154,6 +173,32 @@ export default function AddExpense() {
         <input type="text" placeholder="Ex: Supermercado, Restaurante..." value={location}
           onChange={e => setLocation(e.target.value)}
           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
+      </Section>
+
+      <Section label="Lugar (opcional)">
+        <div className="space-y-2">
+          <select value={selectedPlace} onChange={e => setSelectedPlace(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
+            <option value="">Sem lugar</option>
+            {places.map(p => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          {showNewPlace ? (
+            <div className="flex gap-2">
+              <input type="text" placeholder="Nome do novo lugar" value={newPlaceName}
+                onChange={e => setNewPlaceName(e.target.value)}
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
+              <button onClick={handleCreatePlace} disabled={!newPlaceName}
+                className="px-3 py-2 bg-primary text-white rounded-xl text-sm disabled:opacity-40">OK</button>
+              <button onClick={() => setShowNewPlace(false)}
+                className="px-3 py-2 bg-slate-100 text-slate-500 rounded-xl text-sm">X</button>
+            </div>
+          ) : (
+            <button onClick={() => setShowNewPlace(true)}
+              className="text-sm text-primary font-medium">+ Novo lugar</button>
+          )}
+        </div>
       </Section>
 
       <Section label="Descrição (opcional)">

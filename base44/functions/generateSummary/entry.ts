@@ -38,6 +38,12 @@ async function generateSummaryForUser(base44, userId, periodType, periodStart, p
     return { name: cat.name, amount: catTxns.reduce((s, t) => s + t.amount, 0), color: cat.color, icon: cat.icon };
   }).filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount);
 
+  const byPlace = {};
+  periodTxns.forEach(t => { if (t.place_name) byPlace[t.place_name] = (byPlace[t.place_name] || 0) + t.amount; });
+  const topPlaces = Object.entries(byPlace)
+    .map(([name, amount]) => ({ name, amount }))
+    .sort((a, b) => b.amount - a.amount).slice(0, 5);
+
   const byLocation = {};
   periodTxns.forEach(t => { if (t.location) byLocation[t.location] = (byLocation[t.location] || 0) + t.amount; });
   const topLocations = Object.entries(byLocation)
@@ -73,6 +79,7 @@ Locais: ${topLocations.map(l => `${l.name} (R$ ${l.amount.toFixed(2)})`).join(',
     comparison_percentage: comparisonPct,
     top_categories: byCategory.slice(0, 5),
     top_locations: topLocations,
+    top_places: topPlaces,
     suggestions: llmResult.suggestions || ''
   };
 

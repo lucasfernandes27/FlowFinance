@@ -73,6 +73,21 @@
         }
       }
     },
+    "top_places": {
+      "type": "array",
+      "title": "Lugares com maior gasto",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "suggestions": {
       "type": "string",
       "title": "Sugest\u00f5es de economia"

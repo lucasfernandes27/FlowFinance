@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useCategories, useTransactions } from '@/hooks/useFinanceData';
+import { useCategories, useTransactions, usePlaces } from '@/hooks/useFinanceData';
 import { formatCurrency, getMonthName, getMonthNameFull } from '@/lib/format';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import MonthlyBars from '@/components/charts/MonthlyBars';
@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, MapPin, Lightbulb 
 export default function Analysis() {
   const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
   const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
+  const { data: places = [] } = usePlaces();
   const [selMonth, setSelMonth] = useState(new Date().getMonth());
   const [selYear, setSelYear] = useState(new Date().getFullYear());
 
@@ -37,8 +38,13 @@ export default function Analysis() {
       .map(([name, amount]) => ({ name, amount }))
       .sort((a, b) => b.amount - a.amount).slice(0, 5);
 
-    return { monthTxns, total, byCategory, topLocations };
-  }, [transactions, categories, selMonth, selYear]);
+    const byPlace = places.map(pl => {
+      const plTxns = monthTxns.filter(t => t.place_name === pl.name);
+      return { name: pl.name, amount: plTxns.reduce((s, t) => s + t.amount, 0) };
+    }).filter(p => p.amount > 0).sort((a, b) => b.amount - a.amount);
+
+    return { monthTxns, total, byCategory, topLocations, byPlace };
+  }, [transactions, categories, places, selMonth, selYear]);
 
   const evolution = useMemo(() => {
     const months = [];
@@ -140,6 +146,23 @@ export default function Analysis() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {monthData.byPlace.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-700">Por lugar</h2>
+          <div className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
+            {monthData.byPlace.map(pl => (
+              <div key={pl.name} className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
+                  <MapPin size={16} className="text-slate-500" />
+                </div>
+                <span className="text-sm text-slate-600 flex-1">{pl.name}</span>
+                <span className="text-sm font-medium text-slate-900">{formatCurrency(pl.amount)}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}

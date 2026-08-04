@@ -87,6 +87,23 @@ export default function SummaryDetail({ summary, onBack }) {
         </div>
       )}
 
+      {summary.top_places?.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold text-slate-700">Gastos por lugar</h2>
+          <div className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
+            {summary.top_places.map((pl, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <MapPin size={16} className="text-primary" />
+                </div>
+                <span className="text-sm text-slate-600 flex-1">{pl.name}</span>
+                <span className="text-sm font-medium text-slate-900">{formatCurrency(pl.amount)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {summary.suggestions && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">

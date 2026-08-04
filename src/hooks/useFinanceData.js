@@ -39,6 +39,14 @@ export function useBudget() {
   });
 }
 
+export function usePlaces() {
+  return useQuery({
+    queryKey: ['places'],
+    queryFn: () => base44.entities.Place.list('-created_date', 100),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function usePlannedBudgets() {
   return useQuery({
     queryKey: ['plannedBudgets'],

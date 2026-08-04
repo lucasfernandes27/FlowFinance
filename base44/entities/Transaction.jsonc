@@ -44,6 +44,14 @@
     "budget_id": {
       "type": "string",
       "title": "ID do or\u00e7amento planejado vinculado"
+    },
+    "place_id": {
+      "type": "string",
+      "title": "ID do lugar vinculado"
+    },
+    "place_name": {
+      "type": "string",
+      "title": "Nome do lugar"
     }
   },
   "required": [
