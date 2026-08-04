@@ -4,7 +4,7 @@ export const DEFAULT_CATEGORIES = [
   { name: 'Moradia', color: '#8B5CF6', icon: 'Home', is_default: true },
   { name: 'Lazer', color: '#EC4899', icon: 'Gamepad2', is_default: true },
   { name: 'Saúde', color: '#EF4444', icon: 'Heart', is_default: true },
-  { name: 'Contas Fixas', color: '#6B7280', icon: 'Receipt', is_default: true },
+  { name: 'Contas Fixas', color: '#F59E0B', icon: 'Receipt', is_default: true },
   { name: 'Compras', color: '#10B981', icon: 'ShoppingBag', is_default: true },
   { name: 'Outros', color: '#64748B', icon: 'MoreHorizontal', is_default: true },
 ];
