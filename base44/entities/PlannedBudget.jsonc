@@ -1,0 +1,36 @@
+{
+  "name": "PlannedBudget",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Nome do or\u00e7amento"
+    },
+    "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "In\u00edcio do per\u00edodo"
+    },
+    "period_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Fim do per\u00edodo"
+    }
+  },
+  "required": [
+    "name",
+    "period_start",
+    "period_end"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

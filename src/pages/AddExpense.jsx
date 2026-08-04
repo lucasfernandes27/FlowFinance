@@ -2,19 +2,21 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useCategories } from '@/hooks/useFinanceData';
+import { useCategories, usePlannedBudgets } from '@/hooks/useFinanceData';
 import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS } from '@/lib/categories';
 import { todayStr } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState } from '@/components/ui/PageState';
-import { ChevronLeft, Check, X } from 'lucide-react';
+import { ChevronLeft, Check, X, FileText } from 'lucide-react';
 
 export default function AddExpense() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: categories = [], isLoading: loading } = useCategories();
+  const { data: plannedBudgets = [] } = usePlannedBudgets();
   const [saving, setSaving] = useState(false);
   const [showNewCat, setShowNewCat] = useState(false);
+  const [selectedBudget, setSelectedBudget] = useState('');
 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayStr());
@@ -35,6 +37,7 @@ export default function AddExpense() {
         amount: parseFloat(amount), date,
         category_name: selectedCat.name, category_color: selectedCat.color, category_icon: selectedCat.icon,
         location: location || undefined, payment_method: paymentMethod, description: description || undefined,
+        budget_id: selectedBudget || undefined,
       });
       queryClient.invalidateQueries(['transactions']);
       navigate('/');
@@ -159,10 +162,27 @@ export default function AddExpense() {
           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
       </Section>
 
+      {plannedBudgets.length > 0 && (
+        <Section label="Vincular ao orçamento (opcional)">
+          <select value={selectedBudget} onChange={e => setSelectedBudget(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
+            <option value="">Sem orçamento</option>
+            {plannedBudgets.map(b => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
+          </select>
+        </Section>
+      )}
+
       <button onClick={handleSave} disabled={!amount || !selectedCat || saving}
         className="w-full py-3.5 bg-primary text-white rounded-2xl font-medium disabled:opacity-40 flex items-center justify-center gap-2 mt-2">
         <Check size={20} />
         {saving ? 'Salvando...' : 'Salvar gasto'}
+      </button>
+
+      <button onClick={() => navigate('/orcamento-planejado')}
+        className="w-full py-3 bg-slate-100 text-slate-700 rounded-2xl font-medium flex items-center justify-center gap-2 mt-2">
+        <FileText size={20} /> Gerar Orçamento
       </button>
     </div>
   );

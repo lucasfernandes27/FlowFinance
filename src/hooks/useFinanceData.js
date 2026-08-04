@@ -39,6 +39,32 @@ export function useBudget() {
   });
 }
 
+export function usePlannedBudgets() {
+  return useQuery({
+    queryKey: ['plannedBudgets'],
+    queryFn: () => base44.entities.PlannedBudget.list('-created_date', 50),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function usePlannedBudget(id) {
+  return useQuery({
+    queryKey: ['plannedBudget', id],
+    queryFn: () => base44.entities.PlannedBudget.get(id),
+    enabled: !!id,
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useBudgetItems(budgetId) {
+  return useQuery({
+    queryKey: ['budgetItems', budgetId],
+    queryFn: () => base44.entities.BudgetItem.filter({ budget_id: budgetId }),
+    enabled: !!budgetId,
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useSummaries(periodType) {
   return useQuery({
     queryKey: ['summaries', periodType],

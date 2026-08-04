@@ -20,6 +20,8 @@ const AddExpense = lazy(() => import('@/pages/AddExpense'));
 const Analysis = lazy(() => import('@/pages/Analysis'));
 const BudgetSettings = lazy(() => import('@/pages/BudgetSettings'));
 const Summary = lazy(() => import('@/pages/Summary'));
+const PlannedBudgets = lazy(() => import('@/pages/PlannedBudgets'));
+const PlannedBudgetDetail = lazy(() => import('@/pages/PlannedBudgetDetail'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -51,6 +53,8 @@ const AuthenticatedApp = () => {
           <Route path="/analise" element={<Analysis />} />
           <Route path="/orcamento" element={<BudgetSettings />} />
           <Route path="/resumo" element={<Summary />} />
+          <Route path="/orcamento-planejado" element={<PlannedBudgets />} />
+          <Route path="/orcamento-planejado/:id" element={<PlannedBudgetDetail />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
