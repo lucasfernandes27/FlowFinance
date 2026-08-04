@@ -2,6 +2,10 @@
   "name": "Summary",
   "type": "object",
   "properties": {
+    "owner_id": {
+      "type": "string",
+      "title": "ID do usu\u00e1rio propriet\u00e1rio"
+    },
     "period_type": {
       "type": "string",
       "enum": [
@@ -75,8 +79,23 @@
     }
   },
   "required": [
+    "owner_id",
     "period_type",
     "period_start",
     "period_end"
-  ]
+  ],
+  "rls": {
+    "read": {
+      "data.owner_id": "{{user.id}}"
+    },
+    "create": {
+      "data.owner_id": "{{user.id}}"
+    },
+    "update": {
+      "data.owner_id": "{{user.id}}"
+    },
+    "delete": {
+      "data.owner_id": "{{user.id}}"
+    }
+  }
 }
