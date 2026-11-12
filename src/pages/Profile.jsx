@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import {
   Wallet, BarChart3, PiggyBank, FileText, Sparkles,
-  Target, Repeat, LogOut, ChevronRight, User as UserIcon,
+  Target, Repeat, LogOut, ChevronRight, User as UserIcon, Landmark,
 } from 'lucide-react';
 
 const LINKS = [
+  { to: '/contas', label: 'Contas conectadas', icon: Landmark },
   { to: '/transacoes', label: 'Lançamentos', icon: Wallet },
   { to: '/analise', label: 'Análise mensal', icon: BarChart3 },
   { to: '/orcamento', label: 'Orçamento e limites', icon: PiggyBank },

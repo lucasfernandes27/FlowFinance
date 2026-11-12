@@ -17,8 +17,15 @@ export default function TransactionCard({ transaction, categories = [], onDelete
         <CategoryIcon name={category.icon} size={20} style={{ color: category.color }} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-slate-900 truncate">{category.name}</p>
-        <p className="text-sm text-slate-400 truncate">{subtitle}</p>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <p className="font-medium text-slate-900 truncate">{category.name}</p>
+          {transaction.source === 'open_finance' && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 flex-shrink-0">
+              banco
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-slate-400 truncate">{transaction.bank_account_name || subtitle}</p>
       </div>
       <div className="text-right flex items-center gap-2">
         <div>

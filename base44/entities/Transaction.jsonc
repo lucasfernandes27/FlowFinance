@@ -75,6 +75,31 @@
     "place_name": {
       "type": "string",
       "title": "Nome do lugar"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "open_finance"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "manual",
+      "title": "Origem"
+    },
+    "bank_connection_id": {
+      "type": "string",
+      "title": "ID da conex\u00e3o banc\u00e1ria"
+    },
+    "bank_account_name": {
+      "type": "string",
+      "title": "Conta de origem"
+    },
+    "external_id": {
+      "type": "string",
+      "title": "ID da transa\u00e7\u00e3o no banco"
     }
   },
   "required": [

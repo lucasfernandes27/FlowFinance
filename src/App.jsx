@@ -26,6 +26,7 @@ const Transactions = lazy(() => import('@/pages/Transactions'));
 const Goals = lazy(() => import('@/pages/Goals'));
 const Recurring = lazy(() => import('@/pages/Recurring'));
 const Profile = lazy(() => import('@/pages/Profile'));
+const ConnectedAccounts = lazy(() => import('@/pages/ConnectedAccounts'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -63,6 +64,7 @@ const AuthenticatedApp = () => {
           <Route path="/metas" element={<Goals />} />
           <Route path="/recorrentes" element={<Recurring />} />
           <Route path="/perfil" element={<Profile />} />
+          <Route path="/contas" element={<ConnectedAccounts />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
