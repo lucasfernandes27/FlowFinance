@@ -18,10 +18,15 @@ export default async function (req) {
       });
     }
 
+    const { check } = await req.json().catch(() => ({}));
+    if (check) return Response.json({ configured: true });
+
     const apiKey = await getApiKey();
     const res = await fetch(`${API}/connect_token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey },
+      // Liga a conexão ao usuário que a iniciou: ninguém registra a conexão de outra pessoa.
+      body: JSON.stringify({ options: { clientUserId: user.id } }),
       signal: AbortSignal.timeout(15000),
     });
 

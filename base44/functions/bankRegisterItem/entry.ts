@@ -17,6 +17,9 @@ export default async function (req) {
     if (!item?.id) {
       return Response.json({ error: 'Conexão não encontrada no provedor' }, { status: 404 });
     }
+    if (item.clientUserId && item.clientUserId !== user.id) {
+      return Response.json({ error: 'Esta conexão pertence a outra conta' }, { status: 403 });
+    }
 
     const accountsRes = await pluggyGet(`/accounts?itemId=${itemId}`, apiKey);
     const accounts = (accountsRes?.results || []).map((account) => ({

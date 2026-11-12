@@ -31,7 +31,7 @@ export default function ConnectedAccounts() {
   useEffect(() => {
     let active = true;
     base44.functions
-      .invoke('bankConnectToken', {})
+      .invoke('bankConnectToken', { check: true })
       .then(({ data }) => {
         if (active) setProviderState(data?.configured ? 'ready' : 'missing');
       })
@@ -173,8 +173,12 @@ export default function ConnectedAccounts() {
           {connecting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
           {connecting ? 'Abrindo conexão...' : 'Conectar banco'}
         </button>
-        <p className="flex items-center gap-1.5 text-[11px] text-white/70 mt-3">
-          <ShieldCheck size={12} /> Sua senha é digitada no ambiente do banco, nunca no app.
+        <p className="flex items-start gap-1.5 text-[11px] text-white/70 mt-3">
+          <ShieldCheck size={12} className="mt-0.5 flex-shrink-0" />
+          <span>
+            Sua senha é digitada no ambiente do banco, nunca no app. Cada pessoa conecta e vê apenas as
+            próprias contas.
+          </span>
         </p>
       </div>
 
