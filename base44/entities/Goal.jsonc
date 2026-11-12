@@ -1,0 +1,52 @@
+{
+  "name": "Goal",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Nome da meta"
+    },
+    "target_amount": {
+      "type": "number",
+      "title": "Valor alvo"
+    },
+    "saved_amount": {
+      "type": "number",
+      "default": 0,
+      "title": "Valor guardado"
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date",
+      "title": "Prazo"
+    },
+    "color": {
+      "type": "string",
+      "title": "Cor (hex)"
+    },
+    "icon": {
+      "type": "string",
+      "title": "\u00cdcone (lucide name)"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false,
+      "title": "Arquivada"
+    }
+  },
+  "required": [
+    "name",
+    "target_amount"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

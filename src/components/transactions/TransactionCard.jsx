@@ -1,9 +1,9 @@
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { formatCurrency, formatDate, formatPaymentMethod } from '@/lib/format';
 import { buildCategoryMap, resolveCategory, isIncome } from '@/lib/categoryUtils';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Pencil } from 'lucide-react';
 
-export default function TransactionCard({ transaction, categories = [], onDelete }) {
+export default function TransactionCard({ transaction, categories = [], onDelete, onEdit, hideDate = false }) {
   const category = resolveCategory(transaction, buildCategoryMap(categories));
   const income = isIncome(transaction);
   const subtitle = transaction.location || transaction.description || formatPaymentMethod(transaction.payment_method);
@@ -25,8 +25,13 @@ export default function TransactionCard({ transaction, categories = [], onDelete
           <p className={`font-semibold ${income ? 'text-green-600' : 'text-slate-900'}`}>
             {income ? '+' : ''}{formatCurrency(transaction.amount)}
           </p>
-          <p className="text-xs text-slate-400">{formatDate(transaction.date)}</p>
+          {!hideDate && <p className="text-xs text-slate-400">{formatDate(transaction.date)}</p>}
         </div>
+        {onEdit && (
+          <button onClick={() => onEdit(transaction)} className="text-slate-300 hover:text-primary transition-colors">
+            <Pencil size={16} />
+          </button>
+        )}
         {onDelete && (
           <button onClick={() => onDelete(transaction)} className="text-slate-300 hover:text-red-500 transition-colors">
             <Trash2 size={16} />

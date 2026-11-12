@@ -22,6 +22,10 @@ const BudgetSettings = lazy(() => import('@/pages/BudgetSettings'));
 const Summary = lazy(() => import('@/pages/Summary'));
 const PlannedBudgets = lazy(() => import('@/pages/PlannedBudgets'));
 const PlannedBudgetDetail = lazy(() => import('@/pages/PlannedBudgetDetail'));
+const Transactions = lazy(() => import('@/pages/Transactions'));
+const Goals = lazy(() => import('@/pages/Goals'));
+const Recurring = lazy(() => import('@/pages/Recurring'));
+const Profile = lazy(() => import('@/pages/Profile'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -55,6 +59,10 @@ const AuthenticatedApp = () => {
           <Route path="/resumo" element={<Summary />} />
           <Route path="/orcamento-planejado" element={<PlannedBudgets />} />
           <Route path="/orcamento-planejado/:id" element={<PlannedBudgetDetail />} />
+          <Route path="/transacoes" element={<Transactions />} />
+          <Route path="/metas" element={<Goals />} />
+          <Route path="/recorrentes" element={<Recurring />} />
+          <Route path="/perfil" element={<Profile />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

@@ -15,6 +15,7 @@ import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { Link } from 'react-router-dom';
+import useRecurringRunner from '@/hooks/useRecurringRunner';
 import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 
 export default function Dashboard() {
@@ -32,6 +33,8 @@ export default function Dashboard() {
   const { data: recentTransactions = [] } = useRecentTransactions(6);
   const { data: budget, isLoading: budgetLoading } = useBudget();
   const { data: places = [] } = usePlaces();
+
+  useRecurringRunner();
 
   const loading = catLoading || txnLoading || budgetLoading;
 
@@ -155,7 +158,7 @@ export default function Dashboard() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-700">Transações recentes</h2>
-          <Link to="/analise" className="text-xs text-primary flex items-center gap-0.5">
+          <Link to="/transacoes" className="text-xs text-primary flex items-center gap-0.5">
             Ver tudo <ChevronRight size={14} />
           </Link>
         </div>

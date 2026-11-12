@@ -117,6 +117,22 @@ export function useBudgetItems(budgetId) {
   });
 }
 
+export function useGoals() {
+  return useQuery({
+    queryKey: ['goals'],
+    queryFn: () => base44.entities.Goal.list('-created_date', 50),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useRecurringItems() {
+  return useQuery({
+    queryKey: ['recurring'],
+    queryFn: () => base44.entities.Recurring.list('-created_date', 100),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useSummaries(periodType) {
   return useQuery({
     queryKey: ['summaries', periodType],

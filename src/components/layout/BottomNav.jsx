@@ -1,12 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, BarChart3, Wallet, CalendarClock, Plus } from 'lucide-react';
+import { Home, BarChart3, Wallet, Menu, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { path: '/', label: 'Início', icon: Home },
+  { path: '/transacoes', label: 'Lançamentos', icon: Wallet },
   { path: '/analise', label: 'Análise', icon: BarChart3 },
-  { path: '/orcamento', label: 'Orçamento', icon: Wallet },
-  { path: '/resumo', label: 'Resumo', icon: CalendarClock },
+  { path: '/perfil', label: 'Mais', icon: Menu },
 ];
 
 export default function BottomNav() {
@@ -32,7 +32,7 @@ export default function BottomNav() {
 
 function NavItem({ path, label, icon: Icon, active }) {
   return (
-    <Link to={path} className="flex flex-col items-center gap-1 px-3 py-1">
+    <Link to={path} className="flex flex-col items-center gap-1 px-2 py-1">
       <Icon size={22} className={cn(active ? 'text-primary' : 'text-slate-400')} />
       <span className={cn('text-xs', active ? 'text-primary font-medium' : 'text-slate-400')}>{label}</span>
     </Link>

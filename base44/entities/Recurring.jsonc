@@ -1,0 +1,89 @@
+{
+  "name": "Recurring",
+  "type": "object",
+  "properties": {
+    "description": {
+      "type": "string",
+      "title": "Descri\u00e7\u00e3o"
+    },
+    "amount": {
+      "type": "number",
+      "title": "Valor"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "despesa",
+        "receita"
+      ],
+      "enumColors": [
+        "red",
+        "green"
+      ],
+      "default": "despesa",
+      "title": "Tipo"
+    },
+    "category_id": {
+      "type": "string",
+      "title": "ID da categoria"
+    },
+    "category_name": {
+      "type": "string",
+      "title": "Categoria"
+    },
+    "category_color": {
+      "type": "string",
+      "title": "Cor da categoria"
+    },
+    "category_icon": {
+      "type": "string",
+      "title": "\u00cdcone da categoria"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "dinheiro",
+        "cartao_credito",
+        "cartao_debito",
+        "pix"
+      ],
+      "enumColors": [
+        "gray",
+        "purple",
+        "blue",
+        "green"
+      ],
+      "title": "Forma de pagamento"
+    },
+    "day": {
+      "type": "number",
+      "default": 1,
+      "title": "Dia do m\u00eas"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "title": "Ativa"
+    },
+    "last_generated": {
+      "type": "string",
+      "title": "\u00daltimo m\u00eas gerado (AAAA-MM)"
+    }
+  },
+  "required": [
+    "description",
+    "amount",
+    "day"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
