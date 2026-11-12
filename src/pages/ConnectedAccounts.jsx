@@ -68,6 +68,7 @@ export default function ConnectedAccounts() {
               await base44.functions.invoke('bankDisconnect', { connectionId: replaceConnection.id });
             }
             queryClient.invalidateQueries(['bank']);
+            queryClient.invalidateQueries(['transactions']);
             setTab('contas');
           } catch (error) {
             queryClient.invalidateQueries(['bank']);
@@ -96,9 +97,10 @@ export default function ConnectedAccounts() {
     try {
       const { data } = await base44.functions.invoke('bankSync', { connectionId: connection.id });
       queryClient.invalidateQueries(['bank']);
+      queryClient.invalidateQueries(['transactions']);
       setNotice(
         data?.created > 0
-          ? `${data.created} nova(s) movimentação(ões) para revisar.`
+          ? `${data.created} movimentação(ões) somada(s) aos seus gastos.`
           : 'Sincronizado. Nenhuma movimentação nova.',
       );
     } catch (error) {
@@ -123,7 +125,7 @@ export default function ConnectedAccounts() {
 
   const handleConfirm = async (item, { categoryId, type }) => {
     const category = categories.find((cat) => cat.id === categoryId);
-    const created = await base44.entities.Transaction.create({
+    const payload = {
       amount: item.amount,
       date: item.date,
       type,
@@ -136,20 +138,33 @@ export default function ConnectedAccounts() {
       bank_connection_id: item.connection_id,
       bank_account_name: item.account_name,
       external_id: item.external_id,
-    });
+    };
+
+    let transactionId = item.transaction_id;
+    if (transactionId) {
+      await base44.entities.Transaction.update(transactionId, payload);
+    } else {
+      const created = await base44.entities.Transaction.create(payload);
+      transactionId = created.id;
+    }
+
     await base44.entities.BankTransaction.update(item.id, {
       status: 'importado',
       category_id: categoryId,
       type,
-      transaction_id: created.id,
+      transaction_id: transactionId,
     });
     queryClient.invalidateQueries(['bank']);
     queryClient.invalidateQueries(['transactions']);
   };
 
   const handleIgnore = async (item) => {
+    if (item.transaction_id) {
+      await base44.entities.Transaction.delete(item.transaction_id);
+    }
     await base44.entities.BankTransaction.update(item.id, { status: 'ignorado' });
     queryClient.invalidateQueries(['bank']);
+    queryClient.invalidateQueries(['transactions']);
   };
 
   const activeConnections = connections.filter((item) => item.status !== 'desconectado');
@@ -266,7 +281,8 @@ export default function ConnectedAccounts() {
           <CheckCircle2 size={30} className="mx-auto text-green-500 mb-2" />
           <p className="text-sm text-slate-500">Tudo revisado</p>
           <p className="text-xs text-slate-400 mt-1 px-8">
-            As movimentações novas dos bancos aparecem aqui para você confirmar.
+            As movimentações dos bancos entram sozinhas nos seus gastos. Só aparece aqui o que precisa de
+            uma categoria melhor.
           </p>
         </div>
       ) : (
