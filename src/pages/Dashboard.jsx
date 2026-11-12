@@ -11,6 +11,8 @@ import {
 import { formatCurrency, getMonthNameFull, sumAmounts } from '@/lib/format';
 import { isExpense, isIncome, groupByCategory, groupByPlace } from '@/lib/categoryUtils';
 import TransactionCard from '@/components/transactions/TransactionCard';
+import LinkedAccounts from '@/components/dashboard/LinkedAccounts';
+import PendingBankNotice from '@/components/dashboard/PendingBankNotice';
 import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
@@ -108,6 +110,9 @@ export default function Dashboard() {
       )}
 
       {budget && <BudgetProgress spent={totalSpent} limit={budget.monthly_limit} threshold={budget.alert_threshold || 80} />}
+
+      <LinkedAccounts />
+      <PendingBankNotice />
 
       {categoryBreakdown.length > 0 && (
         <div className="space-y-3">
