@@ -8,6 +8,7 @@ import { isIncome } from '@/lib/categoryUtils';
 import TransactionCard from '@/components/transactions/TransactionCard';
 import TransactionFilters from '@/components/transactions/TransactionFilters';
 import EditTransactionDialog from '@/components/transactions/EditTransactionDialog';
+import QuickCategoryDialog from '@/components/transactions/QuickCategoryDialog';
 import { LoadingState } from '@/components/ui/PageState';
 import { ChevronLeft, ChevronRight, Plus, Wallet } from 'lucide-react';
 
@@ -22,6 +23,7 @@ export default function Transactions() {
   const [categoryId, setCategoryId] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
+  const [quickCategory, setQuickCategory] = useState(null);
 
   const { start, end } = monthRange(period.year, period.month);
 
@@ -136,6 +138,7 @@ export default function Transactions() {
                     categories={categories}
                     hideDate
                     onEdit={setEditing}
+                    onChangeCategory={txn.source === 'open_finance' ? setQuickCategory : undefined}
                     onDelete={handleDelete}
                   />
                 ))}
@@ -151,6 +154,14 @@ export default function Transactions() {
           categories={categories}
           places={places}
           onClose={() => setEditing(null)}
+        />
+      )}
+
+      {quickCategory && (
+        <QuickCategoryDialog
+          transaction={quickCategory}
+          categories={categories}
+          onClose={() => setQuickCategory(null)}
         />
       )}
     </div>

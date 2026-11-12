@@ -1,9 +1,16 @@
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { formatCurrency, formatDate, formatPaymentMethod } from '@/lib/format';
 import { buildCategoryMap, resolveCategory, isIncome } from '@/lib/categoryUtils';
-import { Trash2, Pencil } from 'lucide-react';
+import { Trash2, Pencil, ChevronDown } from 'lucide-react';
 
-export default function TransactionCard({ transaction, categories = [], onDelete, onEdit, hideDate = false }) {
+export default function TransactionCard({
+  transaction,
+  categories = [],
+  onDelete,
+  onEdit,
+  onChangeCategory,
+  hideDate = false,
+}) {
   const category = resolveCategory(transaction, buildCategoryMap(categories));
   const income = isIncome(transaction);
   const subtitle = transaction.location || transaction.description || formatPaymentMethod(transaction.payment_method);
@@ -18,7 +25,17 @@ export default function TransactionCard({ transaction, categories = [], onDelete
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <p className="font-medium text-slate-900 truncate">{category.name}</p>
+          {onChangeCategory ? (
+            <button
+              onClick={() => onChangeCategory(transaction)}
+              className="flex items-center gap-1 min-w-0 text-left"
+            >
+              <p className="font-medium text-slate-900 truncate">{category.name}</p>
+              <ChevronDown size={13} className="text-slate-400 flex-shrink-0" />
+            </button>
+          ) : (
+            <p className="font-medium text-slate-900 truncate">{category.name}</p>
+          )}
           {transaction.source === 'open_finance' && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 flex-shrink-0">
               banco
