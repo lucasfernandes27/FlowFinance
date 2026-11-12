@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
-import { usePlannedBudget, useBudgetItems, useTransactions } from '@/hooks/useFinanceData';
+import { usePlannedBudget, useBudgetItems, useTransactionsByBudget, useCategories } from '@/hooks/useFinanceData';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { buildCategoryMap, resolveCategory } from '@/lib/categoryUtils';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { ChevronLeft, FileDown, TrendingUp, TrendingDown } from 'lucide-react';
@@ -12,18 +13,23 @@ export default function PlannedBudgetDetail() {
   const navigate = useNavigate();
   const { data: budget, isLoading: budgetLoading, isError } = usePlannedBudget(id);
   const { data: items = [], isLoading: itemsLoading } = useBudgetItems(id);
-  const { data: transactions = [] } = useTransactions();
+  const { data: transactions = [] } = useTransactionsByBudget(id);
+  const { data: categories = [] } = useCategories();
+
+  const itemKey = (item) => item.category_id || item.category_name;
 
   const actualByCategory = useMemo(() => {
+    const byId = buildCategoryMap(categories);
     const map = {};
-    transactions.filter(t => t.budget_id === id).forEach(t => {
-      map[t.category_name] = (map[t.category_name] || 0) + t.amount;
+    transactions.forEach(t => {
+      const cat = resolveCategory(t, byId);
+      map[cat.id] = (map[cat.id] || 0) + (Number(t.amount) || 0);
     });
     return map;
-  }, [transactions, id]);
+  }, [transactions, categories]);
 
   const totalPlanned = items.reduce((s, item) => s + (item.planned_value || 0), 0);
-  const totalActual = items.reduce((s, item) => s + (actualByCategory[item.category_name] || 0), 0);
+  const totalActual = items.reduce((s, item) => s + (actualByCategory[itemKey(item)] || 0), 0);
   const totalBalance = totalPlanned - totalActual;
   const totalPct = totalPlanned > 0 ? (totalActual / totalPlanned) * 100 : 0;
 
@@ -56,7 +62,7 @@ export default function PlannedBudgetDetail() {
     y += 6;
 
     items.forEach(item => {
-      const actual = actualByCategory[item.category_name] || 0;
+      const actual = actualByCategory[itemKey(item)] || 0;
       const balance = item.planned_value - actual;
       doc.setFontSize(9);
       doc.text(item.description.substring(0, 30), 14, y);
@@ -121,7 +127,7 @@ export default function PlannedBudgetDetail() {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-700">Itens do orçamento</h2>
         {items.map((item, i) => {
-          const actual = actualByCategory[item.category_name] || 0;
+          const actual = actualByCategory[itemKey(item)] || 0;
           const balance = item.planned_value - actual;
           const pct = item.planned_value > 0 ? (actual / item.planned_value) * 100 : 0;
           const isOver = pct >= 100;

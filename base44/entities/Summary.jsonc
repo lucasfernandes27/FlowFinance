@@ -13,6 +13,11 @@
         "weekly",
         "monthly"
       ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
       "title": "Tipo de per\u00edodo"
     },
     "period_start": {
@@ -27,7 +32,11 @@
     },
     "total_spent": {
       "type": "number",
-      "title": "Total gasto"
+      "title": "Total gasto (despesas)"
+    },
+    "total_income": {
+      "type": "number",
+      "title": "Total recebido (receitas)"
     },
     "previous_period_spent": {
       "type": "number",

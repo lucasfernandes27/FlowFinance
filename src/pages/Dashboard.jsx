@@ -1,49 +1,52 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useCategories, useTransactions, useBudget, usePlaces } from '@/hooks/useFinanceData';
-import { formatCurrency, getMonthNameFull } from '@/lib/format';
+import {
+  useCategories,
+  useTransactionsByMonth,
+  useRecentTransactions,
+  useBudget,
+  usePlaces,
+} from '@/hooks/useFinanceData';
+import { formatCurrency, getMonthNameFull, sumAmounts } from '@/lib/format';
+import { isExpense, isIncome, groupByCategory, groupByPlace } from '@/lib/categoryUtils';
 import TransactionCard from '@/components/transactions/TransactionCard';
 import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronRight, Wallet, MapPin } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const [now] = useState(() => new Date());
+  const [viewMode, setViewMode] = useState('category');
 
   const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
-  const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
+  const {
+    data: monthTransactions = [],
+    isLoading: txnLoading,
+    isError: txnError,
+    refetch: refetchTxns,
+  } = useTransactionsByMonth(now.getFullYear(), now.getMonth());
+  const { data: recentTransactions = [] } = useRecentTransactions(6);
   const { data: budget, isLoading: budgetLoading } = useBudget();
   const { data: places = [] } = usePlaces();
-  const [viewMode, setViewMode] = useState('category');
 
   const loading = catLoading || txnLoading || budgetLoading;
 
-  const monthTxns = useMemo(() => transactions.filter(t => {
-    const d = new Date(t.date + 'T00:00:00');
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  }), [transactions, now]);
+  const monthExpenses = useMemo(() => monthTransactions.filter(isExpense), [monthTransactions]);
+  const totalSpent = useMemo(() => sumAmounts(monthExpenses.map(t => t.amount)), [monthExpenses]);
+  const totalIncome = useMemo(
+    () => sumAmounts(monthTransactions.filter(isIncome).map(t => t.amount)),
+    [monthTransactions],
+  );
+  const balance = useMemo(() => sumAmounts([totalIncome, -totalSpent]), [totalIncome, totalSpent]);
 
-  const totalSpent = useMemo(() => monthTxns.reduce((sum, t) => sum + t.amount, 0), [monthTxns]);
+  const categoryBreakdown = useMemo(() => groupByCategory(monthExpenses, categories), [monthExpenses, categories]);
+  const placeBreakdown = useMemo(() => groupByPlace(monthExpenses), [monthExpenses]);
 
-  const categoryBreakdown = useMemo(() => categories.map(cat => {
-    const catTxns = monthTxns.filter(t => t.category_name === cat.name);
-    return {
-      name: cat.name, value: catTxns.reduce((s, t) => s + t.amount, 0),
-      color: cat.color, icon: cat.icon, limit: cat.monthly_limit,
-    };
-  }).filter(c => c.value > 0).sort((a, b) => b.value - a.value), [categories, monthTxns]);
-
-  const placeBreakdown = useMemo(() => places.map(pl => {
-    const plTxns = monthTxns.filter(t => t.place_name === pl.name);
-    return { name: pl.name, value: plTxns.reduce((s, t) => s + t.amount, 0) };
-  }).filter(p => p.value > 0).sort((a, b) => b.value - a.value), [places, monthTxns]);
-
-  const recentTxns = transactions.slice(0, 6);
-  const percentage = budget ? (totalSpent / budget.monthly_limit) * 100 : 0;
+  const percentage = budget && budget.monthly_limit > 0 ? (totalSpent / budget.monthly_limit) * 100 : 0;
   const showAlert = budget && percentage >= (budget.alert_threshold || 80);
 
   const handleDelete = useCallback(async (txn) => {
@@ -52,25 +55,43 @@ export default function Dashboard() {
   }, [queryClient]);
 
   if (loading) return <LoadingState />;
-  if (txnError && transactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
+  if (txnError && monthTransactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
   if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
     <div className="px-4 pt-6 space-y-5">
       <div>
-        <p className="text-sm text-slate-400">Gastos em</p>
+        <p className="text-sm text-slate-400">Resumo de</p>
         <h1 className="text-xl font-bold text-slate-900">{getMonthNameFull(now.getMonth())} {now.getFullYear()}</h1>
       </div>
 
       <div className="bg-gradient-to-br from-primary to-blue-600 rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-        <p className="text-sm text-white/80">Total gasto no mês</p>
-        <p className="text-3xl font-bold mt-1">{formatCurrency(totalSpent)}</p>
+        <p className="text-sm text-white/80">Saldo do mês</p>
+        <p className="text-3xl font-bold mt-1">{formatCurrency(balance)}</p>
+
+        <div className="flex gap-3 mt-4">
+          <div className="flex items-center gap-2 flex-1 bg-white/10 rounded-xl px-3 py-2">
+            <ArrowUpCircle size={18} className="text-white/80 flex-shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] text-white/70">Receitas</p>
+              <p className="text-sm font-semibold truncate">{formatCurrency(totalIncome)}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-1 bg-white/10 rounded-xl px-3 py-2">
+            <ArrowDownCircle size={18} className="text-white/80 flex-shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] text-white/70">Despesas</p>
+              <p className="text-sm font-semibold truncate">{formatCurrency(totalSpent)}</p>
+            </div>
+          </div>
+        </div>
+
         {budget ? (
-          <p className="text-sm text-white/80 mt-2">
+          <p className="text-sm text-white/80 mt-3">
             Resta {formatCurrency(Math.max(budget.monthly_limit - totalSpent, 0))} de {formatCurrency(budget.monthly_limit)}
           </p>
         ) : (
-          <Link to="/orcamento" className="text-sm text-white/80 mt-2 underline">Definir orçamento</Link>
+          <Link to="/orcamento" className="text-sm text-white/80 mt-3 inline-block underline">Definir orçamento</Link>
         )}
       </div>
 
@@ -102,7 +123,7 @@ export default function Dashboard() {
               <CategoryDonut data={categoryBreakdown} size={130} />
               <div className="flex-1 space-y-2">
                 {categoryBreakdown.slice(0, 4).map(cat => (
-                  <div key={cat.name} className="flex items-center gap-2">
+                  <div key={cat.id} className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
                     <span className="text-xs text-slate-600 flex-1 truncate">{cat.name}</span>
                     <span className="text-xs font-medium text-slate-900">{formatCurrency(cat.value)}</span>
@@ -118,7 +139,7 @@ export default function Dashboard() {
                     <MapPin size={16} className="text-slate-500" />
                   </div>
                   <span className="text-sm text-slate-600 flex-1">{pl.name}</span>
-                  <span className="text-sm font-medium text-slate-900">{formatCurrency(pl.value)}</span>
+                  <span className="text-sm font-medium text-slate-900">{formatCurrency(pl.amount)}</span>
                 </div>
               ))}
             </div>
@@ -138,16 +159,16 @@ export default function Dashboard() {
             Ver tudo <ChevronRight size={14} />
           </Link>
         </div>
-        {recentTxns.length === 0 ? (
+        {recentTransactions.length === 0 ? (
           <div className="text-center py-10 bg-white rounded-2xl border border-slate-100">
             <Wallet size={32} className="mx-auto text-slate-300 mb-2" />
-            <p className="text-sm text-slate-400">Nenhum gasto registrado ainda</p>
-            <Link to="/adicionar" className="text-sm text-primary mt-2 inline-block font-medium">Registrar primeiro gasto</Link>
+            <p className="text-sm text-slate-400">Nenhum lançamento registrado ainda</p>
+            <Link to="/adicionar" className="text-sm text-primary mt-2 inline-block font-medium">Registrar primeiro lançamento</Link>
           </div>
         ) : (
           <div className="space-y-2">
-            {recentTxns.map(t => (
-              <TransactionCard key={t.id} transaction={t} onDelete={handleDelete} />
+            {recentTransactions.map(t => (
+              <TransactionCard key={t.id} transaction={t} categories={categories} onDelete={handleDelete} />
             ))}
           </div>
         )}

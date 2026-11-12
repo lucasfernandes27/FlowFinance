@@ -11,6 +11,23 @@
       "format": "date",
       "title": "Data"
     },
+    "type": {
+      "type": "string",
+      "enum": [
+        "despesa",
+        "receita"
+      ],
+      "enumColors": [
+        "red",
+        "green"
+      ],
+      "default": "despesa",
+      "title": "Tipo"
+    },
+    "category_id": {
+      "type": "string",
+      "title": "ID da categoria"
+    },
     "category_name": {
       "type": "string",
       "title": "Categoria"
@@ -34,6 +51,12 @@
         "cartao_credito",
         "cartao_debito",
         "pix"
+      ],
+      "enumColors": [
+        "gray",
+        "purple",
+        "blue",
+        "green"
       ],
       "title": "Forma de pagamento"
     },

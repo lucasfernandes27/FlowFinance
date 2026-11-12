@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useCategories, useTransactions, useBudget } from '@/hooks/useFinanceData';
-import { formatCurrency, getMonthNameFull } from '@/lib/format';
+import { useCategories, useTransactionsByMonth, useBudget } from '@/hooks/useFinanceData';
+import { formatCurrency, getMonthNameFull, sumAmounts, roundMoney } from '@/lib/format';
+import { isExpense, buildCategoryMap, resolveCategory, kindOf, EXPENSE } from '@/lib/categoryUtils';
 import BudgetProgress from '@/components/budget/BudgetProgress';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { Check, Wallet } from 'lucide-react';
@@ -15,7 +16,12 @@ export default function BudgetSettings() {
   const [saving, setSaving] = useState(false);
 
   const { data: categories = [], isLoading: catLoading, isError: catError, refetch: refetchCats } = useCategories();
-  const { data: transactions = [], isLoading: txnLoading, isError: txnError, refetch: refetchTxns } = useTransactions();
+  const {
+    data: monthTransactions = [],
+    isLoading: txnLoading,
+    isError: txnError,
+    refetch: refetchTxns,
+  } = useTransactionsByMonth(now.getFullYear(), now.getMonth());
   const { data: budget, isLoading: budgetLoading } = useBudget();
 
   const loading = catLoading || txnLoading || budgetLoading;
@@ -27,17 +33,26 @@ export default function BudgetSettings() {
     }
   }, [budget]);
 
-  const monthTxns = useMemo(() => transactions.filter(t => {
-    const d = new Date(t.date + 'T00:00:00');
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  }), [transactions, now]);
+  const monthExpenses = useMemo(() => monthTransactions.filter(isExpense), [monthTransactions]);
+  const totalSpent = useMemo(() => sumAmounts(monthExpenses.map(t => t.amount)), [monthExpenses]);
+  const expenseCategories = useMemo(() => categories.filter(c => kindOf(c) === EXPENSE), [categories]);
+
+  const spentByCategory = useMemo(() => {
+    const byId = buildCategoryMap(categories);
+    const map = {};
+    monthExpenses.forEach(txn => {
+      const cat = resolveCategory(txn, byId);
+      map[cat.id] = roundMoney((map[cat.id] || 0) + (Number(txn.amount) || 0));
+    });
+    return map;
+  }, [monthExpenses, categories]);
 
   const handleSave = async () => {
     if (!monthlyLimit) return;
     setSaving(true);
     try {
       const data = {
-        monthly_limit: parseFloat(monthlyLimit),
+        monthly_limit: roundMoney(parseFloat(monthlyLimit)),
         alert_threshold: alertThreshold,
         month: now.getMonth() + 1,
         year: now.getFullYear(),
@@ -57,7 +72,7 @@ export default function BudgetSettings() {
 
   const handleCategoryLimit = async (catId, limit) => {
     try {
-      await base44.entities.Category.update(catId, { monthly_limit: limit ? parseFloat(limit) : null });
+      await base44.entities.Category.update(catId, { monthly_limit: limit ? roundMoney(parseFloat(limit)) : null });
       queryClient.invalidateQueries(['categories']);
     } catch (error) {
       console.error(error);
@@ -65,7 +80,7 @@ export default function BudgetSettings() {
   };
 
   if (loading) return <LoadingState />;
-  if (txnError && transactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
+  if (txnError && monthTransactions.length === 0) return <ErrorState onRetry={refetchTxns} />;
   if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
@@ -78,7 +93,7 @@ export default function BudgetSettings() {
       <div className="bg-white rounded-2xl p-5 border border-slate-100 space-y-4">
         <div className="flex items-center gap-2">
           <Wallet size={18} className="text-primary" />
-          <h2 className="text-sm font-semibold text-slate-700">Limite mensal geral</h2>
+          <h2 className="text-sm font-semibold text-slate-700">Limite mensal de despesas</h2>
         </div>
         <div className="flex items-center gap-1">
           <span className="text-lg text-slate-400">R$</span>
@@ -104,7 +119,7 @@ export default function BudgetSettings() {
       {budget && (
         <div className="bg-white rounded-2xl p-5 border border-slate-100">
           <BudgetProgress
-            spent={monthTxns.reduce((s, t) => s + t.amount, 0)}
+            spent={totalSpent}
             limit={budget.monthly_limit}
             threshold={budget.alert_threshold || 80}
           />
@@ -114,8 +129,8 @@ export default function BudgetSettings() {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-700">Limites por categoria</h2>
         <div className="space-y-2">
-          {categories.map(cat => {
-            const catSpent = monthTxns.filter(t => t.category_name === cat.name).reduce((s, t) => s + t.amount, 0);
+          {expenseCategories.map(cat => {
+            const catSpent = spentByCategory[cat.id] || 0;
             const limit = cat.monthly_limit || 0;
             const pct = limit > 0 ? (catSpent / limit) * 100 : 0;
             return (

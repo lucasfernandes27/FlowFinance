@@ -43,6 +43,9 @@ export default function SummaryDetail({ summary, onBack }) {
       <div className="bg-gradient-to-br from-primary to-blue-600 rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
         <p className="text-sm text-white/80">Total gasto</p>
         <p className="text-3xl font-bold mt-1">{formatCurrency(summary.total_spent)}</p>
+        {summary.total_income > 0 && (
+          <p className="text-sm text-white/80 mt-1">Receitas: {formatCurrency(summary.total_income)}</p>
+        )}
         {summary.previous_period_spent > 0 && (
           <div className="flex items-center gap-1.5 mt-2">
             {isIncrease ? <TrendingUp size={16} /> : <TrendingDown size={16} />}

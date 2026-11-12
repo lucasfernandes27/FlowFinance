@@ -3,11 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCategories, usePlannedBudgets, usePlaces } from '@/hooks/useFinanceData';
-import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS } from '@/lib/categories';
-import { todayStr } from '@/lib/format';
+import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS, EXPENSE_KIND, INCOME_KIND } from '@/lib/categories';
+import { kindOf } from '@/lib/categoryUtils';
+import { todayStr, roundMoney } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState } from '@/components/ui/PageState';
 import { ChevronLeft, Check, X, FileText } from 'lucide-react';
+
+const TYPE_OPTIONS = [
+  { value: EXPENSE_KIND, label: 'Despesa' },
+  { value: INCOME_KIND, label: 'Receita' },
+];
 
 export default function AddExpense() {
   const navigate = useNavigate();
@@ -15,6 +21,8 @@ export default function AddExpense() {
   const { data: categories = [], isLoading: loading } = useCategories();
   const { data: plannedBudgets = [] } = usePlannedBudgets();
   const { data: places = [] } = usePlaces();
+
+  const [txnType, setTxnType] = useState(EXPENSE_KIND);
   const [saving, setSaving] = useState(false);
   const [showNewCat, setShowNewCat] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState('');
@@ -33,18 +41,38 @@ export default function AddExpense() {
   const [newCatColor, setNewCatColor] = useState(COLOR_PALETTE[1]);
   const [newCatIcon, setNewCatIcon] = useState('ShoppingBag');
 
+  const isIncome = txnType === INCOME_KIND;
+  const typeCategories = categories.filter(cat => kindOf(cat) === txnType);
+
+  const handleTypeChange = (value) => {
+    setTxnType(value);
+    setSelectedCat(null);
+    setShowNewCat(false);
+  };
+
   const handleSave = async () => {
     if (!amount || !selectedCat) return;
     setSaving(true);
     try {
-      await base44.entities.Transaction.create({
-        amount: parseFloat(amount), date,
-        category_name: selectedCat.name, category_color: selectedCat.color, category_icon: selectedCat.icon,
-        location: location || undefined, payment_method: paymentMethod, description: description || undefined,
-        budget_id: selectedBudget || undefined,
-        place_id: selectedPlace || undefined,
-        place_name: places.find(p => p.id === selectedPlace)?.name || undefined,
-      });
+      const payload = {
+        amount: roundMoney(parseFloat(amount)),
+        date,
+        type: txnType,
+        category_id: selectedCat.id,
+        category_name: selectedCat.name,
+        category_color: selectedCat.color,
+        category_icon: selectedCat.icon,
+        description: description || undefined,
+      };
+      if (!isIncome) {
+        payload.location = location || undefined;
+        payload.payment_method = paymentMethod;
+        payload.budget_id = selectedBudget || undefined;
+        payload.place_id = selectedPlace || undefined;
+        payload.place_name = places.find(p => p.id === selectedPlace)?.name || undefined;
+      }
+
+      await base44.entities.Transaction.create(payload);
       queryClient.invalidateQueries(['transactions']);
       navigate('/');
     } catch (error) {
@@ -57,7 +85,7 @@ export default function AddExpense() {
     if (!newCatName) return;
     try {
       const created = await base44.entities.Category.create({
-        name: newCatName, color: newCatColor, icon: newCatIcon, is_default: false,
+        name: newCatName, color: newCatColor, icon: newCatIcon, is_default: false, kind: txnType,
       });
       queryClient.invalidateQueries(['categories']);
       setSelectedCat(created);
@@ -89,8 +117,22 @@ export default function AddExpense() {
         <button onClick={() => navigate(-1)} className="p-1 -ml-1">
           <ChevronLeft size={24} className="text-slate-600" />
         </button>
-        <h1 className="text-lg font-semibold text-slate-900">Novo gasto</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{isIncome ? 'Nova receita' : 'Nova despesa'}</h1>
         <div className="w-8" />
+      </div>
+
+      <div className="flex bg-slate-100 rounded-xl p-1 mb-6">
+        {TYPE_OPTIONS.map(option => (
+          <button
+            key={option.value}
+            onClick={() => handleTypeChange(option.value)}
+            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
+              txnType === option.value ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
 
       <div className="text-center mb-6">
@@ -106,7 +148,7 @@ export default function AddExpense() {
 
       <Section label="Categoria">
         <div className="grid grid-cols-4 gap-2">
-          {categories.map(cat => (
+          {typeCategories.map(cat => (
             <button key={cat.id} onClick={() => setSelectedCat(cat)}
               className={`flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border transition-all ${selectedCat?.id === cat.id ? 'border-primary bg-primary/5' : 'border-slate-100 bg-white'}`}>
               <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${cat.color}1A` }}>
@@ -152,62 +194,68 @@ export default function AddExpense() {
         </div>
       )}
 
-      <Section label="Pagamento">
-        <div className="grid grid-cols-4 gap-2">
-          {PAYMENT_METHODS.map(method => (
-            <button key={method.value} onClick={() => setPaymentMethod(method.value)}
-              className={`flex flex-col items-center gap-1 py-2.5 rounded-xl border text-xs ${paymentMethod === method.value ? 'border-primary bg-primary/5 text-primary font-medium' : 'border-slate-100 text-slate-500'}`}>
-              <CategoryIcon name={method.icon} size={18} />
-              {method.label}
-            </button>
-          ))}
-        </div>
-      </Section>
+      {!isIncome && (
+        <Section label="Pagamento">
+          <div className="grid grid-cols-4 gap-2">
+            {PAYMENT_METHODS.map(method => (
+              <button key={method.value} onClick={() => setPaymentMethod(method.value)}
+                className={`flex flex-col items-center gap-1 py-2.5 rounded-xl border text-xs ${paymentMethod === method.value ? 'border-primary bg-primary/5 text-primary font-medium' : 'border-slate-100 text-slate-500'}`}>
+                <CategoryIcon name={method.icon} size={18} />
+                {method.label}
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section label="Data">
         <input type="date" value={date} onChange={e => setDate(e.target.value)}
           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
       </Section>
 
-      <Section label="Local (onde gastou)">
-        <input type="text" placeholder="Ex: Supermercado, Restaurante..." value={location}
-          onChange={e => setLocation(e.target.value)}
-          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
-      </Section>
+      {!isIncome && (
+        <Section label="Local (onde gastou)">
+          <input type="text" placeholder="Ex: Supermercado, Restaurante..." value={location}
+            onChange={e => setLocation(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
+        </Section>
+      )}
 
-      <Section label="Lugar (opcional)">
-        <div className="space-y-2">
-          <select value={selectedPlace} onChange={e => setSelectedPlace(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
-            <option value="">Sem lugar</option>
-            {places.map(p => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-          {showNewPlace ? (
-            <div className="flex gap-2">
-              <input type="text" placeholder="Nome do novo lugar" value={newPlaceName}
-                onChange={e => setNewPlaceName(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
-              <button onClick={handleCreatePlace} disabled={!newPlaceName}
-                className="px-3 py-2 bg-primary text-white rounded-xl text-sm disabled:opacity-40">OK</button>
-              <button onClick={() => setShowNewPlace(false)}
-                className="px-3 py-2 bg-slate-100 text-slate-500 rounded-xl text-sm">X</button>
-            </div>
-          ) : (
-            <button onClick={() => setShowNewPlace(true)}
-              className="text-sm text-primary font-medium">+ Novo lugar</button>
-          )}
-        </div>
-      </Section>
+      {!isIncome && (
+        <Section label="Lugar (opcional)">
+          <div className="space-y-2">
+            <select value={selectedPlace} onChange={e => setSelectedPlace(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
+              <option value="">Sem lugar</option>
+              {places.map(p => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            {showNewPlace ? (
+              <div className="flex gap-2">
+                <input type="text" placeholder="Nome do novo lugar" value={newPlaceName}
+                  onChange={e => setNewPlaceName(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
+                <button onClick={handleCreatePlace} disabled={!newPlaceName}
+                  className="px-3 py-2 bg-primary text-white rounded-xl text-sm disabled:opacity-40">OK</button>
+                <button onClick={() => setShowNewPlace(false)}
+                  className="px-3 py-2 bg-slate-100 text-slate-500 rounded-xl text-sm">X</button>
+              </div>
+            ) : (
+              <button onClick={() => setShowNewPlace(true)}
+                className="text-sm text-primary font-medium">+ Novo lugar</button>
+            )}
+          </div>
+        </Section>
+      )}
 
       <Section label="Descrição (opcional)">
-        <input type="text" placeholder="Ex: Almoço com amigos" value={description}
+        <input type="text" placeholder={isIncome ? 'Ex: Salário de novembro' : 'Ex: Almoço com amigos'} value={description}
           onChange={e => setDescription(e.target.value)}
           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
       </Section>
 
-      {plannedBudgets.length > 0 && (
+      {!isIncome && plannedBudgets.length > 0 && (
         <Section label="Vincular ao orçamento (opcional)">
           <select value={selectedBudget} onChange={e => setSelectedBudget(e.target.value)}
             className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
@@ -222,13 +270,15 @@ export default function AddExpense() {
       <button onClick={handleSave} disabled={!amount || !selectedCat || saving}
         className="w-full py-3.5 bg-primary text-white rounded-2xl font-medium disabled:opacity-40 flex items-center justify-center gap-2 mt-2">
         <Check size={20} />
-        {saving ? 'Salvando...' : 'Salvar gasto'}
+        {saving ? 'Salvando...' : isIncome ? 'Salvar receita' : 'Salvar despesa'}
       </button>
 
-      <button onClick={() => navigate('/orcamento-planejado')}
-        className="w-full py-3 bg-slate-100 text-slate-700 rounded-2xl font-medium flex items-center justify-center gap-2 mt-2">
-        <FileText size={20} /> Gerar Orçamento
-      </button>
+      {!isIncome && (
+        <button onClick={() => navigate('/orcamento-planejado')}
+          className="w-full py-3 bg-slate-100 text-slate-700 rounded-2xl font-medium flex items-center justify-center gap-2 mt-2">
+          <FileText size={20} /> Gerar Orçamento
+        </button>
+      )}
     </div>
   );
 }

@@ -37,6 +37,7 @@ export default function PlannedBudgets() {
     if (field === 'category_name') {
       const cat = categories.find(c => c.name === value);
       if (cat) {
+        updated[index].category_id = cat.id;
         updated[index].category_color = cat.color;
         updated[index].category_icon = cat.icon;
       }
@@ -57,6 +58,7 @@ export default function PlannedBudgets() {
         validItems.map(item => ({
           budget_id: budget.id,
           description: item.description,
+          category_id: item.category_id || undefined,
           category_name: item.category_name,
           category_color: item.category_color,
           category_icon: item.category_icon,
@@ -122,7 +124,7 @@ export default function PlannedBudgets() {
               <select value={item.category_name} onChange={e => updateItem(i, 'category_name', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
                 <option value="">Selecionar categoria</option>
-                {categories.map(cat => (
+                {categories.filter(cat => (cat.kind || 'despesa') === 'despesa').map(cat => (
                   <option key={cat.id} value={cat.name}>{cat.name}</option>
                 ))}
               </select>

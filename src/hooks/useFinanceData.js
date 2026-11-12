@@ -1,14 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { DEFAULT_CATEGORIES } from '@/lib/categories';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_INCOME_CATEGORIES,
+  EXPENSE_KIND,
+  INCOME_KIND,
+} from '@/lib/categories';
+import { monthRange } from '@/lib/format';
+
+const RANGE_LIMIT = 1000;
+
+async function listTransactions(query, limit = RANGE_LIMIT) {
+  const page = await base44.entities.Transaction.filter(query, { sort: '-date', limit });
+  return page.items || [];
+}
 
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
       let cats = await base44.entities.Category.list();
-      if (cats.length === 0) {
-        cats = await base44.entities.Category.bulkCreate(DEFAULT_CATEGORIES);
+      const missing = [];
+      if (!cats.some(c => (c.kind || EXPENSE_KIND) === EXPENSE_KIND)) {
+        missing.push(...DEFAULT_CATEGORIES);
+      }
+      if (!cats.some(c => c.kind === INCOME_KIND)) {
+        missing.push(...DEFAULT_INCOME_CATEGORIES);
+      }
+      if (missing.length > 0) {
+        await base44.entities.Category.bulkCreate(missing);
+        cats = await base44.entities.Category.list();
       }
       return cats;
     },
@@ -16,10 +37,33 @@ export function useCategories() {
   });
 }
 
-export function useTransactions() {
+export function useTransactionsByRange(start, end) {
   return useQuery({
-    queryKey: ['transactions'],
-    queryFn: () => base44.entities.Transaction.list('-date', 500),
+    queryKey: ['transactions', 'range', start, end],
+    queryFn: () => listTransactions({ date: { $gte: start, $lte: end } }),
+    enabled: Boolean(start && end),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useTransactionsByMonth(year, month) {
+  const { start, end } = monthRange(year, month);
+  return useTransactionsByRange(start, end);
+}
+
+export function useRecentTransactions(limit = 6) {
+  return useQuery({
+    queryKey: ['transactions', 'recent', limit],
+    queryFn: () => listTransactions({}, limit),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useTransactionsByBudget(budgetId) {
+  return useQuery({
+    queryKey: ['transactions', 'budget', budgetId],
+    queryFn: () => listTransactions({ budget_id: budgetId }),
+    enabled: Boolean(budgetId),
     staleTime: 60 * 1000,
   });
 }
