@@ -6,6 +6,7 @@ import { useBankConnections, usePendingBankTransactions } from '@/hooks/useBankD
 import { useCategories } from '@/hooks/useFinanceData';
 import ConnectionCard from '@/components/accounts/ConnectionCard';
 import PendingTransactionRow from '@/components/accounts/PendingTransactionRow';
+import AutoSyncCard from '@/components/accounts/AutoSyncCard';
 import { openConnectWidget } from '@/lib/pluggyConnect';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -181,6 +182,8 @@ export default function ConnectedAccounts() {
           </span>
         </p>
       </div>
+
+      {activeConnections.length > 0 && <AutoSyncCard />}
 
       {providerState === 'missing' && (
         <div className="flex items-start gap-2.5 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl">

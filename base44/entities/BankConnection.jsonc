@@ -67,6 +67,10 @@
       "type": "string",
       "title": "\u00daltima sincroniza\u00e7\u00e3o"
     },
+    "sync_requested_at": {
+      "type": "string",
+      "title": "Aviso de novidade recebido do banco"
+    },
     "pending_count": {
       "type": "number",
       "default": 0,

@@ -48,6 +48,49 @@ export async function pluggyGet(path: string, apiKey: string) {
   return res.json();
 }
 
+export async function pluggyPost(path: string, apiKey: string, body: unknown) {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-API-KEY": apiKey },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`Falha ao registrar no provedor (${res.status})`);
+  return res.json().catch(() => ({}));
+}
+
+async function signWebhookToken(): Promise<string> {
+  const secret = readSecret("PLUGGY_CLIENT_SECRET");
+  if (!secret) return "";
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode("flowfinancas-webhook-v1"));
+  return Array.from(new Uint8Array(signature))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function webhookToken(): Promise<string> {
+  return signWebhookToken();
+}
+
+export async function verifyWebhookToken(provided: string | null | undefined): Promise<boolean> {
+  if (!provided) return false;
+  const expected = await webhookToken();
+  if (!expected || provided.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function pluggyDelete(path: string, apiKey: string) {
   const res = await fetch(`${API}${path}`, {
     method: "DELETE",
