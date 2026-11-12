@@ -44,7 +44,7 @@ export default function ConnectedAccounts() {
     };
   }, []);
 
-  const handleConnect = async () => {
+  const startConnect = async (replaceConnection = null) => {
     if (providerState !== 'ready') return;
     setNotice(null);
     setConnecting(true);
@@ -64,6 +64,9 @@ export default function ConnectedAccounts() {
             const registered = await base44.functions.invoke('bankRegisterItem', { itemId: item.id });
             const connectionId = registered?.data?.connection?.id;
             if (connectionId) await base44.functions.invoke('bankSync', { connectionId });
+            if (replaceConnection) {
+              await base44.functions.invoke('bankDisconnect', { connectionId: replaceConnection.id });
+            }
             queryClient.invalidateQueries(['bank']);
             setTab('contas');
           } catch (error) {
@@ -83,6 +86,9 @@ export default function ConnectedAccounts() {
       setNotice(errorText(error, 'Não foi possível abrir a conexão.'));
     }
   };
+
+  const handleConnect = () => startConnect();
+  const handleReconnect = (connection) => startConnect(connection);
 
   const handleSync = async (connection) => {
     setSyncingId(connection.id);
@@ -247,7 +253,9 @@ export default function ConnectedAccounts() {
                 key={connection.id}
                 connection={connection}
                 syncing={syncingId === connection.id}
+                reconnecting={connecting}
                 onSync={handleSync}
+                onReconnect={handleReconnect}
                 onDisconnect={setDisconnecting}
               />
             ))}

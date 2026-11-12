@@ -43,7 +43,7 @@ export async function pluggyGet(path: string, apiKey: string) {
     headers: { "X-API-KEY": apiKey },
     signal: AbortSignal.timeout(20000),
   });
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 410) return null;
   if (!res.ok) throw new Error(`Falha ao consultar o provedor (${res.status})`);
   return res.json();
 }

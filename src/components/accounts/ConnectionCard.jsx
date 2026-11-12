@@ -1,4 +1,4 @@
-import { RefreshCw, Unplug, Building2, Loader2, AlertCircle } from 'lucide-react';
+import { RefreshCw, Unplug, Building2, Loader2, AlertCircle, RotateCcw } from 'lucide-react';
 
 const STATUS_STYLES = {
   conectado: { label: 'Conectado', className: 'bg-green-50 text-green-700' },
@@ -14,7 +14,8 @@ function syncLabel(value) {
   return `Atualizada ${date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-export default function ConnectionCard({ connection, syncing, onSync, onDisconnect }) {
+export default function ConnectionCard({ connection, syncing, reconnecting, onSync, onReconnect, onDisconnect }) {
+  const needsReconnect = connection.status === 'erro';
   const status = STATUS_STYLES[connection.status] || STATUS_STYLES.conectado;
   const accounts = connection.accounts || [];
 
@@ -58,14 +59,25 @@ export default function ConnectionCard({ connection, syncing, onSync, onDisconne
       )}
 
       <div className="flex gap-2 pt-1">
-        <button
-          onClick={() => onSync(connection)}
-          disabled={syncing}
-          className="flex-1 py-2 rounded-xl bg-slate-50 text-primary text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50"
-        >
-          <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Sincronizando...' : 'Sincronizar'}
-        </button>
+        {needsReconnect ? (
+          <button
+            onClick={() => onReconnect(connection)}
+            disabled={reconnecting}
+            className="flex-1 py-2 rounded-xl bg-primary text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <RotateCcw size={14} className={reconnecting ? 'animate-spin' : ''} />
+            {reconnecting ? 'Abrindo...' : 'Reconectar'}
+          </button>
+        ) : (
+          <button
+            onClick={() => onSync(connection)}
+            disabled={syncing}
+            className="flex-1 py-2 rounded-xl bg-slate-50 text-primary text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+            {syncing ? 'Sincronizando...' : 'Sincronizar'}
+          </button>
+        )}
         <button
           onClick={() => onDisconnect(connection)}
           className="flex-1 py-2 rounded-xl bg-slate-50 text-slate-500 text-xs font-medium flex items-center justify-center gap-1.5"

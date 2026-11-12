@@ -23,8 +23,22 @@ export default async function (req) {
 
     try {
       const apiKey = await getApiKey();
+      const item = await pluggyGet(`/items/${connection.provider_item_id}`, apiKey);
+      if (!item || item.status === 'LOGIN_ERROR') {
+        const message =
+          'A autorização desta conta expirou no Open Finance. Reconecte o banco para voltar a receber os lançamentos.';
+        await base44.entities.BankConnection.update(connectionId, { status: 'erro', status_message: message });
+        return Response.json({ error: message, reconnect: true }, { status: 409 });
+      }
+
       const accountsRes = await pluggyGet(`/accounts?itemId=${connection.provider_item_id}`, apiKey);
-      const accounts = accountsRes?.results || [];
+      if (!accountsRes) {
+        const message =
+          'O provedor não liberou os dados desta conta agora. Tente sincronizar novamente em instantes.';
+        await base44.entities.BankConnection.update(connectionId, { status: 'erro', status_message: message });
+        return Response.json({ error: message }, { status: 502 });
+      }
+      const accounts = accountsRes.results || [];
 
       const to = new Date();
       const from = new Date(to.getTime() - (Number(days) || 90) * 86400000);
