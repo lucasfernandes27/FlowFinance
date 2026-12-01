@@ -106,7 +106,7 @@ export default function Summary() {
           <button
             key={type.value}
             onClick={() => { setPeriodType(type.value); setSelectedSummary(null); }}
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${periodType === type.value ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-sm font-medium transition-all ${periodType === type.value ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}
           >
             {type.label}
           </button>

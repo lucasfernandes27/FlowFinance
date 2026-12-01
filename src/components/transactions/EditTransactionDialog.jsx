@@ -60,7 +60,7 @@ export default function EditTransactionDialog({ transaction, categories = [], pl
             <button
               key={option.v}
               onClick={() => { setType(option.v); setCategoryId(''); }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-sm font-medium transition-all ${
                 type === option.v ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
               }`}
             >

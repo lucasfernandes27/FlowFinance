@@ -39,7 +39,7 @@ export default function PendingTransactionRow({ item, categories = [], onConfirm
             <button
               key={option.value}
               onClick={() => setType(option.value)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+              className={`inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 type === option.value ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
               }`}
             >
@@ -53,7 +53,7 @@ export default function PendingTransactionRow({ item, categories = [], onConfirm
           placeholder="Categoria"
           title="Categoria"
           options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
-          className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-600"
+          className="flex-1 min-w-0 min-h-[44px] px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-600"
         />
       </div>
 

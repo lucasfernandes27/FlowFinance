@@ -90,7 +90,10 @@ export default function Recurring() {
                   <p className={`text-sm font-semibold ${isIncome(item) ? 'text-green-600' : 'text-slate-900'}`}>
                     {formatCurrency(item.amount)}
                   </p>
-                  <button onClick={() => toggleActive(item)} className="text-[11px] text-primary">
+                  <button
+                    onClick={() => toggleActive(item)}
+                    className="inline-flex items-center justify-end min-h-[44px] px-2 -mr-2 text-xs text-primary"
+                  >
                     {inactive ? 'Ativar' : 'Pausar'}
                   </button>
                 </div>

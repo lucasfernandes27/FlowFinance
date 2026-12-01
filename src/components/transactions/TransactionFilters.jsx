@@ -32,7 +32,7 @@ export default function TransactionFilters({
           <button
             key={option.value}
             onClick={() => onTypeChange(option.value)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+            className={`inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full text-xs font-medium border transition-colors ${
               typeFilter === option.value
                 ? 'bg-primary text-white border-primary'
                 : 'bg-white text-slate-500 border-slate-200'
@@ -47,7 +47,7 @@ export default function TransactionFilters({
           placeholder="Todas as categorias"
           title="Filtrar por categoria"
           options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
-          className="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-200 text-xs bg-white text-slate-600"
+          className="flex-1 min-w-0 min-h-[44px] px-3 py-2 rounded-full border border-slate-200 text-xs bg-white text-slate-600"
         />
       </div>
     </div>

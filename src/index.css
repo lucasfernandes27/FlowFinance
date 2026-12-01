@@ -208,6 +208,11 @@
   color: rgb(251 146 60);
 }
 
+/* Textos secundários: contraste mínimo AA (4.5:1) sobre fundos claros */
+.text-slate-400 {
+  color: hsl(215 16% 47%);
+}
+
 /* Preparação para o app nativo (iOS): sem elástico, sem seleção em controles */
 html,
 body {

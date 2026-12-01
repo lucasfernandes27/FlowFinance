@@ -95,14 +95,14 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 flex-1 bg-white/10 rounded-xl px-3 py-2">
             <ArrowUpCircle size={18} className="text-white/80 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] text-white/70">Receitas</p>
+              <p className="text-xs text-white/90">Receitas</p>
               <p className="text-sm font-semibold truncate">{formatCurrency(totalIncome)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 flex-1 bg-white/10 rounded-xl px-3 py-2">
             <ArrowDownCircle size={18} className="text-white/80 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] text-white/70">Despesas</p>
+              <p className="text-xs text-white/90">Despesas</p>
               <p className="text-sm font-semibold truncate">{formatCurrency(totalSpent)}</p>
             </div>
           </div>
@@ -113,7 +113,7 @@ export default function Dashboard() {
             Resta {formatCurrency(Math.max(budget.monthly_limit - totalSpent, 0))} de {formatCurrency(budget.monthly_limit)}
           </p>
         ) : (
-          <Link to="/orcamento" className="text-sm text-white/80 mt-3 inline-block underline">Definir orçamento</Link>
+          <Link to="/orcamento" className="text-sm text-white/90 mt-1 inline-flex items-center min-h-[44px] underline">Definir orçamento</Link>
         )}
       </div>
 
@@ -135,11 +135,11 @@ export default function Dashboard() {
         <div className="space-y-3">
           <div className="flex bg-slate-100 rounded-xl p-1">
             <button onClick={() => setViewMode('category')}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'category' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>
+              className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'category' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>
               Categoria
             </button>
             <button onClick={() => setViewMode('place')}
-              className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'place' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>
+              className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-xs font-medium transition-all ${viewMode === 'place' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}>
               Lugar
             </button>
           </div>
@@ -180,7 +180,7 @@ export default function Dashboard() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-700">Transações recentes</h2>
-          <Link to="/transacoes" className="text-xs text-primary flex items-center gap-0.5">
+          <Link to="/transacoes" className="text-xs text-primary flex items-center gap-0.5 min-h-[44px] px-2 -mr-2">
             Ver tudo <ChevronRight size={14} />
           </Link>
         </div>
@@ -188,7 +188,7 @@ export default function Dashboard() {
           <div className="text-center py-10 bg-white rounded-2xl border border-slate-100">
             <Wallet size={32} className="mx-auto text-slate-300 mb-2" />
             <p className="text-sm text-slate-400">Nenhum lançamento registrado ainda</p>
-            <Link to="/adicionar" className="text-sm text-primary mt-2 inline-block font-medium">Registrar primeiro lançamento</Link>
+            <Link to="/adicionar" className="text-sm text-primary mt-2 inline-flex items-center min-h-[44px] font-medium">Registrar primeiro lançamento</Link>
           </div>
         ) : (
           <div className="space-y-2">

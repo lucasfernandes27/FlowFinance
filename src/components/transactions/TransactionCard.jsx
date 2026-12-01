@@ -38,7 +38,7 @@ export default function TransactionCard({
             <p className="font-medium text-slate-900 truncate">{category.name}</p>
           )}
           {transaction.source === 'open_finance' && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 flex-shrink-0">
+            <span className="text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 flex-shrink-0">
               banco
             </span>
           )}

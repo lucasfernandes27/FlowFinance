@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, BarChart3, Wallet, Menu, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const MORE_PATHS = ['/perfil', '/contas', '/orcamento', '/resumo', '/metas', '/recorrentes'];
-
-const TAB_ROOTS = ['/', '/transacoes', '/analise', '/perfil'];
 
 function tabForPath(pathname) {
   if (pathname === '/') return '/';
@@ -25,7 +23,8 @@ const navItems = [
 export default function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [lastPath, setLastPath] = useState({});
+  // Pilha de navegação própria de cada aba.
+  const stacks = useRef({});
   const left = navItems.slice(0, 2);
   const right = navItems.slice(2);
   const activeTab = tabForPath(location.pathname);
@@ -33,17 +32,22 @@ export default function BottomNav() {
   useEffect(() => {
     const tab = tabForPath(location.pathname);
     if (!tab) return;
-    setLastPath(prev => (prev[tab] === location.pathname ? prev : { ...prev, [tab]: location.pathname }));
+    const stack = stacks.current[tab] || [];
+    const existing = stack.indexOf(location.pathname);
+    const next = existing >= 0 ? stack.slice(0, existing + 1) : [...stack, location.pathname];
+    stacks.current[tab] = next.slice(-10);
   }, [location.pathname]);
 
   const handleTabClick = (root) => (event) => {
     event.preventDefault();
+    // Tocar na aba já ativa volta para a raiz daquela aba.
     if (activeTab === root) {
-      navigate(root);
+      stacks.current[root] = [root];
+      if (location.pathname !== root) navigate(root);
       return;
     }
-    const remembered = lastPath[root];
-    navigate(remembered && TAB_ROOTS.includes(root) ? remembered : root);
+    const stack = stacks.current[root] || [];
+    navigate(stack[stack.length - 1] || root);
   };
 
   return (

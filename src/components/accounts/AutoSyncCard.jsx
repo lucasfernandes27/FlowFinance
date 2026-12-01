@@ -69,7 +69,7 @@ export default function AutoSyncCard() {
             {busy ? 'Ativando...' : 'Ativar atualização automática'}
           </button>
           {failed && (
-            <p className="text-[11px] text-red-500 mt-2 text-center">
+            <p className="text-xs text-red-600 mt-2 text-center">
               Não foi possível ativar agora. Tente novamente.
             </p>
           )}

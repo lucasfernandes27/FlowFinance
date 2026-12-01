@@ -122,11 +122,11 @@ export default function Transactions() {
 
       <div className="grid grid-cols-2 gap-2">
         <div className="bg-white rounded-2xl border border-slate-100 p-3">
-          <p className="text-[11px] text-slate-400">Despesas</p>
+          <p className="text-xs text-slate-500">Despesas</p>
           <p className="text-sm font-semibold text-red-500 truncate">{formatCurrency(totals.expense)}</p>
         </div>
         <div className="bg-white rounded-2xl border border-slate-100 p-3">
-          <p className="text-[11px] text-slate-400">Receitas</p>
+          <p className="text-xs text-slate-500">Receitas</p>
           <p className="text-sm font-semibold text-green-600 truncate">{formatCurrency(totals.income)}</p>
         </div>
       </div>

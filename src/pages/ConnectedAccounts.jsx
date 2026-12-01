@@ -199,7 +199,7 @@ export default function ConnectedAccounts() {
           {connecting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
           {connecting ? 'Abrindo conexão...' : 'Conectar banco'}
         </button>
-        <p className="flex items-start gap-1.5 text-[11px] text-white/70 mt-3">
+        <p className="flex items-start gap-1.5 text-xs text-white/90 mt-3">
           <ShieldCheck size={12} className="mt-0.5 flex-shrink-0" />
           <span>
             Sua senha é digitada no ambiente do banco, nunca no app. Cada pessoa conecta e vê apenas as
@@ -236,7 +236,7 @@ export default function ConnectedAccounts() {
       <div className="flex bg-slate-100 rounded-xl p-1">
         <button
           onClick={() => setTab('contas')}
-          className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
+          className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-xs font-medium transition-all ${
             tab === 'contas' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
           }`}
         >
@@ -244,7 +244,7 @@ export default function ConnectedAccounts() {
         </button>
         <button
           onClick={() => setTab('revisar')}
-          className={`flex-1 py-2 rounded-lg text-xs font-medium transition-all ${
+          className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-xs font-medium transition-all ${
             tab === 'revisar' ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
           }`}
         >

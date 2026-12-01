@@ -57,7 +57,7 @@ export default function RecurringFormDialog({ item, categories = [], onClose }) 
           <div className="flex bg-slate-100 rounded-xl p-1">
             {[{ v: EXPENSE_KIND, l: 'Despesa' }, { v: INCOME_KIND, l: 'Receita' }].map(option => (
               <button key={option.v} onClick={() => { setType(option.v); setCategoryId(''); }}
-                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
+                className={`flex-1 min-h-[44px] py-2.5 rounded-lg text-sm font-medium transition-all ${
                   type === option.v ? 'bg-white text-primary shadow-sm' : 'text-slate-500'
                 }`}>
                 {option.l}

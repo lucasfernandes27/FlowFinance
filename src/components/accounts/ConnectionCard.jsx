@@ -33,7 +33,7 @@ export default function ConnectionCard({ connection, syncing, reconnecting, onSy
           <p className="font-medium text-slate-900 truncate">{connection.institution_name}</p>
           <p className="text-xs text-slate-400">{syncLabel(connection.last_sync_at)}</p>
         </div>
-        <span className={`text-[11px] font-medium px-2 py-1 rounded-full ${status.className}`}>
+        <span className={`text-xs font-medium px-2 py-1 rounded-full ${status.className}`}>
           {connection.status === 'atualizando' ? <Loader2 size={11} className="animate-spin" /> : status.label}
         </span>
       </div>
