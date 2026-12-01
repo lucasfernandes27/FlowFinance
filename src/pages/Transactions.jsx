@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
@@ -9,6 +9,8 @@ import TransactionCard from '@/components/transactions/TransactionCard';
 import TransactionFilters from '@/components/transactions/TransactionFilters';
 import EditTransactionDialog from '@/components/transactions/EditTransactionDialog';
 import QuickCategoryDialog from '@/components/transactions/QuickCategoryDialog';
+import PullToRefresh from '@/components/ui/PullToRefresh';
+import { optimisticUpdateList, removeById } from '@/lib/optimistic';
 import { LoadingState } from '@/components/ui/PageState';
 import { ChevronLeft, ChevronRight, Plus, Wallet } from 'lucide-react';
 
@@ -67,28 +69,55 @@ export default function Transactions() {
     setPeriod({ year: date.getFullYear(), month: date.getMonth() });
   };
 
+  const refreshAll = useCallback(() => queryClient.invalidateQueries(), [queryClient]);
+
   const handleDelete = async (txn) => {
-    await base44.entities.Transaction.delete(txn.id);
-    queryClient.invalidateQueries(['transactions']);
+    try {
+      await optimisticUpdateList(
+        queryClient,
+        ['transactions'],
+        removeById(txn.id),
+        () => base44.entities.Transaction.delete(txn.id),
+      );
+    } finally {
+      queryClient.invalidateQueries(['transactions']);
+    }
   };
 
   if (catLoading) return <LoadingState />;
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="px-4 pt-6 space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-slate-900">Lançamentos</h1>
-        <Link to="/adicionar" className="flex items-center justify-center w-9 h-9 bg-primary text-white rounded-xl">
+        <Link
+          to="/adicionar"
+          aria-label="Novo lançamento"
+          className="flex items-center justify-center w-11 h-11 bg-primary text-white rounded-xl"
+        >
           <Plus size={18} />
         </Link>
       </div>
 
       <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-100 px-3 py-2">
-        <button onClick={() => shiftMonth(-1)} className="p-1"><ChevronLeft size={20} className="text-slate-500" /></button>
+        <button
+          onClick={() => shiftMonth(-1)}
+          aria-label="Mês anterior"
+          className="flex items-center justify-center w-11 h-11 text-slate-500"
+        >
+          <ChevronLeft size={20} />
+        </button>
         <span className="text-sm font-semibold text-slate-800">
           {getMonthNameFull(period.month)} {period.year}
         </span>
-        <button onClick={() => shiftMonth(1)} className="p-1"><ChevronRight size={20} className="text-slate-500" /></button>
+        <button
+          onClick={() => shiftMonth(1)}
+          aria-label="Próximo mês"
+          className="flex items-center justify-center w-11 h-11 text-slate-500"
+        >
+          <ChevronRight size={20} />
+        </button>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -165,5 +194,6 @@ export default function Transactions() {
         />
       )}
     </div>
+    </PullToRefresh>
   );
 }

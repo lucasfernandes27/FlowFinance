@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useCallback, useState, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import PullToRefresh from '@/components/ui/PullToRefresh';
 import { useCategories, useTransactionsByRange } from '@/hooks/useFinanceData';
 import { formatCurrency, getMonthName, getMonthNameFull, monthsRange, sumAmounts } from '@/lib/format';
 import { isExpense, groupByCategory, groupByPlace, groupByLocation } from '@/lib/categoryUtils';
@@ -16,6 +18,8 @@ function inMonth(txn, year, month) {
 }
 
 export default function Analysis() {
+  const queryClient = useQueryClient();
+  const refreshAll = useCallback(() => queryClient.invalidateQueries(), [queryClient]);
   const [selMonth, setSelMonth] = useState(new Date().getMonth());
   const [selYear, setSelYear] = useState(new Date().getFullYear());
 
@@ -107,11 +111,24 @@ export default function Analysis() {
   if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="px-4 pt-6 pb-24 space-y-5">
       <div className="flex items-center justify-between">
-        <button onClick={() => changeMonth(-1)} className="p-1"><ChevronLeft size={22} className="text-slate-500" /></button>
+        <button
+          onClick={() => changeMonth(-1)}
+          aria-label="Mês anterior"
+          className="flex items-center justify-center w-11 h-11 text-slate-500"
+        >
+          <ChevronLeft size={22} />
+        </button>
         <h1 className="text-lg font-semibold text-slate-900">{getMonthNameFull(selMonth)} {selYear}</h1>
-        <button onClick={() => changeMonth(1)} className="p-1"><ChevronRight size={22} className="text-slate-500" /></button>
+        <button
+          onClick={() => changeMonth(1)}
+          aria-label="Próximo mês"
+          className="flex items-center justify-center w-11 h-11 text-slate-500"
+        >
+          <ChevronRight size={22} />
+        </button>
       </div>
 
       <div className="bg-white rounded-2xl p-5 border border-slate-100 text-center">
@@ -203,5 +220,6 @@ export default function Analysis() {
         </div>
       )}
     </div>
+    </PullToRefresh>
   );
 }

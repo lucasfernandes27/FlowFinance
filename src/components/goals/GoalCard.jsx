@@ -32,10 +32,18 @@ export default function GoalCard({ goal, onContribute, onEdit, onDelete }) {
             {done ? 'Meta concluída!' : goal.deadline ? `Prazo ${formatDate(goal.deadline)}` : 'Sem prazo'}
           </p>
         </div>
-        <button onClick={() => onEdit(goal)} className="text-slate-300 hover:text-primary">
+        <button
+          onClick={() => onEdit(goal)}
+          aria-label={`Editar meta ${goal.name}`}
+          className="flex items-center justify-center w-11 h-11 -mr-2 text-slate-300 hover:text-primary"
+        >
           <Pencil size={16} />
         </button>
-        <button onClick={() => onDelete(goal)} className="text-slate-300 hover:text-red-500">
+        <button
+          onClick={() => onDelete(goal)}
+          aria-label={`Excluir meta ${goal.name}`}
+          className="flex items-center justify-center w-11 h-11 text-slate-300 hover:text-red-500"
+        >
           <Trash2 size={16} />
         </button>
       </div>
@@ -55,8 +63,20 @@ export default function GoalCard({ goal, onContribute, onEdit, onDelete }) {
           <input type="number" inputMode="decimal" autoFocus value={value} onChange={e => setValue(e.target.value)}
             placeholder="Valor"
             className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
-          <button onClick={submit} className="px-3 py-2 bg-primary text-white rounded-xl"><Check size={16} /></button>
-          <button onClick={() => setAdding(false)} className="px-3 py-2 bg-slate-100 text-slate-500 rounded-xl"><X size={16} /></button>
+          <button
+            onClick={submit}
+            aria-label="Confirmar aporte"
+            className="flex items-center justify-center w-11 h-11 bg-primary text-white rounded-xl"
+          >
+            <Check size={16} />
+          </button>
+          <button
+            onClick={() => setAdding(false)}
+            aria-label="Cancelar aporte"
+            className="flex items-center justify-center w-11 h-11 bg-slate-100 text-slate-500 rounded-xl"
+          >
+            <X size={16} />
+          </button>
         </div>
       ) : (
         <button onClick={() => setAdding(true)}

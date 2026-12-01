@@ -6,6 +6,7 @@ import { formatCurrency, roundMoney, sumAmounts } from '@/lib/format';
 import GoalCard from '@/components/goals/GoalCard';
 import GoalFormDialog from '@/components/goals/GoalFormDialog';
 import { LoadingState } from '@/components/ui/PageState';
+import { optimisticUpdateList, removeById, patchById } from '@/lib/optimistic';
 import { ChevronLeft, Plus, Target } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -19,15 +20,30 @@ export default function Goals() {
   const totalTarget = sumAmounts(goals.map(goal => goal.target_amount));
 
   const handleContribute = async (goal, amount) => {
-    await base44.entities.Goal.update(goal.id, {
-      saved_amount: roundMoney((goal.saved_amount || 0) + amount),
-    });
-    queryClient.invalidateQueries(['goals']);
+    const next = { saved_amount: roundMoney((goal.saved_amount || 0) + amount) };
+    try {
+      await optimisticUpdateList(
+        queryClient,
+        ['goals'],
+        patchById(goal.id, next),
+        () => base44.entities.Goal.update(goal.id, next),
+      );
+    } finally {
+      queryClient.invalidateQueries(['goals']);
+    }
   };
 
   const handleDelete = async (goal) => {
-    await base44.entities.Goal.delete(goal.id);
-    queryClient.invalidateQueries(['goals']);
+    try {
+      await optimisticUpdateList(
+        queryClient,
+        ['goals'],
+        removeById(goal.id),
+        () => base44.entities.Goal.delete(goal.id),
+      );
+    } finally {
+      queryClient.invalidateQueries(['goals']);
+    }
   };
 
   if (isLoading) return <LoadingState />;
@@ -35,11 +51,19 @@ export default function Goals() {
   return (
     <div className="px-4 pt-6 pb-6 space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="p-1 -ml-1">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="flex items-center justify-center w-11 h-11 -ml-2"
+        >
           <ChevronLeft size={24} className="text-slate-600" />
         </button>
         <h1 className="text-lg font-semibold text-slate-900">Metas</h1>
-        <button onClick={() => setFormGoal({})} className="flex items-center justify-center w-9 h-9 bg-primary text-white rounded-xl">
+        <button
+          onClick={() => setFormGoal({})}
+          aria-label="Nova meta"
+          className="flex items-center justify-center w-11 h-11 bg-primary text-white rounded-xl"
+        >
           <Plus size={18} />
         </button>
       </div>

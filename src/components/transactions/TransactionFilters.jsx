@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'Todas' },
@@ -40,16 +41,14 @@ export default function TransactionFilters({
             {option.label}
           </button>
         ))}
-        <select
+        <BottomSheetSelect
           value={categoryId}
-          onChange={(e) => onCategoryChange(e.target.value)}
-          className="flex-1 min-w-0 px-2 py-1.5 rounded-full border border-slate-200 text-xs bg-white text-slate-600 outline-none"
-        >
-          <option value="">Todas as categorias</option>
-          {categories.map(cat => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </select>
+          onChange={onCategoryChange}
+          placeholder="Todas as categorias"
+          title="Filtrar por categoria"
+          options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
+          className="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-200 text-xs bg-white text-slate-600"
+        />
       </div>
     </div>
   );

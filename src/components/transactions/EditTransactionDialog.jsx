@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { PAYMENT_METHODS, EXPENSE_KIND, INCOME_KIND } from '@/lib/categories';
 import { kindOf } from '@/lib/categoryUtils';
 import { roundMoney, todayStr } from '@/lib/format';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 
 export default function EditTransactionDialog({ transaction, categories = [], places = [], onClose }) {
   const queryClient = useQueryClient();
@@ -79,11 +80,13 @@ export default function EditTransactionDialog({ transaction, categories = [], pl
         </Field>
 
         <Field label="Categoria">
-          <select value={categoryId} onChange={e => setCategoryId(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-primary">
-            <option value="">Selecione</option>
-            {typeCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-          </select>
+          <BottomSheetSelect
+            value={categoryId}
+            onChange={setCategoryId}
+            title="Categoria"
+            options={typeCategories.map(cat => ({ value: cat.id, label: cat.name }))}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+          />
         </Field>
 
         <Field label="Descrição">
@@ -98,17 +101,23 @@ export default function EditTransactionDialog({ transaction, categories = [], pl
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
             </Field>
             <Field label="Lugar">
-              <select value={placeId} onChange={e => setPlaceId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-primary">
-                <option value="">Sem lugar</option>
-                {places.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
-              </select>
+              <BottomSheetSelect
+                value={placeId}
+                onChange={setPlaceId}
+                placeholder="Sem lugar"
+                title="Lugar"
+                options={places.map(place => ({ value: place.id, label: place.name }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+              />
             </Field>
             <Field label="Pagamento">
-              <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-primary">
-                {PAYMENT_METHODS.map(method => <option key={method.value} value={method.value}>{method.label}</option>)}
-              </select>
+              <BottomSheetSelect
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                title="Forma de pagamento"
+                options={PAYMENT_METHODS.map(method => ({ value: method.value, label: method.label }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+              />
             </Field>
           </>
         )}

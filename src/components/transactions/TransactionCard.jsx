@@ -28,6 +28,7 @@ export default function TransactionCard({
           {onChangeCategory ? (
             <button
               onClick={() => onChangeCategory(transaction)}
+              aria-label={`Trocar categoria de ${category.name}`}
               className="flex items-center gap-1 min-w-0 text-left"
             >
               <p className="font-medium text-slate-900 truncate">{category.name}</p>
@@ -52,12 +53,20 @@ export default function TransactionCard({
           {!hideDate && <p className="text-xs text-slate-400">{formatDate(transaction.date)}</p>}
         </div>
         {onEdit && (
-          <button onClick={() => onEdit(transaction)} className="text-slate-300 hover:text-primary transition-colors">
+          <button
+            onClick={() => onEdit(transaction)}
+            aria-label="Editar lançamento"
+            className="flex items-center justify-center w-11 h-11 -my-2 text-slate-300 hover:text-primary transition-colors"
+          >
             <Pencil size={16} />
           </button>
         )}
         {onDelete && (
-          <button onClick={() => onDelete(transaction)} className="text-slate-300 hover:text-red-500 transition-colors">
+          <button
+            onClick={() => onDelete(transaction)}
+            aria-label="Excluir lançamento"
+            className="flex items-center justify-center w-11 h-11 -my-2 -mr-2 text-slate-300 hover:text-red-500 transition-colors"
+          >
             <Trash2 size={16} />
           </button>
         )}

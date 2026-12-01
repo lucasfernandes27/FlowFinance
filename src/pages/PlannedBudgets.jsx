@@ -6,6 +6,7 @@ import { useCategories, usePlannedBudgets } from '@/hooks/useFinanceData';
 import { formatCurrency, formatDate, todayStr } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 import { ChevronLeft, Plus, X, Check, FileText, Trash2, ChevronRight } from 'lucide-react';
 
 export default function PlannedBudgets() {
@@ -81,7 +82,11 @@ export default function PlannedBudgets() {
     return (
       <div className="px-4 pt-6 pb-24">
         <div className="flex items-center justify-between mb-6">
-          <button onClick={() => setShowForm(false)} className="p-1 -ml-1">
+          <button
+            onClick={() => setShowForm(false)}
+            aria-label="Voltar"
+            className="flex items-center justify-center w-11 h-11 -ml-2"
+          >
             <ChevronLeft size={24} className="text-slate-600" />
           </button>
           <h1 className="text-lg font-semibold text-slate-900">Novo orçamento</h1>
@@ -113,7 +118,11 @@ export default function PlannedBudgets() {
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-400">Item {i + 1}</span>
                 {items.length > 1 && (
-                  <button onClick={() => removeItem(i)} className="text-slate-300 hover:text-red-500">
+                  <button
+                    onClick={() => removeItem(i)}
+                    aria-label={`Remover item ${i + 1}`}
+                    className="flex items-center justify-center w-11 h-11 -mr-2 text-slate-300 hover:text-red-500"
+                  >
                     <Trash2 size={16} />
                   </button>
                 )}
@@ -121,13 +130,16 @@ export default function PlannedBudgets() {
               <input type="text" placeholder="Descrição" value={item.description}
                 onChange={e => updateItem(i, 'description', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary" />
-              <select value={item.category_name} onChange={e => updateItem(i, 'category_name', e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
-                <option value="">Selecionar categoria</option>
-                {categories.filter(cat => (cat.kind || 'despesa') === 'despesa').map(cat => (
-                  <option key={cat.id} value={cat.name}>{cat.name}</option>
-                ))}
-              </select>
+              <BottomSheetSelect
+                value={item.category_name}
+                onChange={(next) => updateItem(i, 'category_name', next)}
+                placeholder="Selecionar categoria"
+                title="Categoria"
+                options={categories
+                  .filter(cat => (cat.kind || 'despesa') === 'despesa')
+                  .map(cat => ({ value: cat.name, label: cat.name }))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+              />
               <div className="flex items-center gap-1">
                 <span className="text-sm text-slate-400">R$</span>
                 <input type="number" inputMode="decimal" placeholder="0,00" value={item.planned_value}

@@ -42,11 +42,19 @@ export default function Recurring() {
   return (
     <div className="px-4 pt-6 pb-6 space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="p-1 -ml-1">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="flex items-center justify-center w-11 h-11 -ml-2"
+        >
           <ChevronLeft size={24} className="text-slate-600" />
         </button>
         <h1 className="text-lg font-semibold text-slate-900">Contas recorrentes</h1>
-        <button onClick={() => setFormItem({})} className="flex items-center justify-center w-9 h-9 bg-primary text-white rounded-xl">
+        <button
+          onClick={() => setFormItem({})}
+          aria-label="Nova conta recorrente"
+          className="flex items-center justify-center w-11 h-11 bg-primary text-white rounded-xl"
+        >
           <Plus size={18} />
         </button>
       </div>
@@ -87,10 +95,18 @@ export default function Recurring() {
                   </button>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <button onClick={() => setFormItem(item)} className="text-slate-300 hover:text-primary">
+                  <button
+                    onClick={() => setFormItem(item)}
+                    aria-label={`Editar ${item.description}`}
+                    className="flex items-center justify-center w-11 h-11 text-slate-300 hover:text-primary"
+                  >
                     <Pencil size={15} />
                   </button>
-                  <button onClick={() => handleDelete(item)} className="text-slate-300 hover:text-red-500">
+                  <button
+                    onClick={() => handleDelete(item)}
+                    aria-label={`Excluir ${item.description}`}
+                    className="flex items-center justify-center w-11 h-11 text-slate-300 hover:text-red-500"
+                  >
                     <Trash2 size={15} />
                   </button>
                 </div>

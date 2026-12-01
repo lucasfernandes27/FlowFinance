@@ -207,3 +207,32 @@
 .dark .text-orange-600 {
   color: rgb(251 146 60);
 }
+
+/* Preparação para o app nativo (iOS): sem elástico, sem seleção em controles */
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+nav,
+button,
+[role="button"],
+[role="option"],
+svg {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+p,
+span,
+h1,
+h2,
+h3,
+h4,
+li {
+  -webkit-user-select: text;
+  user-select: text;
+}

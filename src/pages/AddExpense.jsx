@@ -8,6 +8,7 @@ import { kindOf } from '@/lib/categoryUtils';
 import { todayStr, roundMoney } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState } from '@/components/ui/PageState';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 import { ChevronLeft, Check, X, FileText } from 'lucide-react';
 
 const TYPE_OPTIONS = [
@@ -114,7 +115,11 @@ export default function AddExpense() {
   return (
     <div className="px-4 pt-6 pb-24">
       <div className="flex items-center justify-between mb-6">
-        <button onClick={() => navigate(-1)} className="p-1 -ml-1">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="flex items-center justify-center w-11 h-11 -ml-2"
+        >
           <ChevronLeft size={24} className="text-slate-600" />
         </button>
         <h1 className="text-lg font-semibold text-slate-900">{isIncome ? 'Nova receita' : 'Nova despesa'}</h1>
@@ -224,13 +229,14 @@ export default function AddExpense() {
       {!isIncome && (
         <Section label="Lugar (opcional)">
           <div className="space-y-2">
-            <select value={selectedPlace} onChange={e => setSelectedPlace(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
-              <option value="">Sem lugar</option>
-              {places.map(p => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
+            <BottomSheetSelect
+              value={selectedPlace}
+              onChange={setSelectedPlace}
+              placeholder="Sem lugar"
+              title="Lugar"
+              options={places.map(p => ({ value: p.id, label: p.name }))}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            />
             {showNewPlace ? (
               <div className="flex gap-2">
                 <input type="text" placeholder="Nome do novo lugar" value={newPlaceName}
@@ -257,13 +263,14 @@ export default function AddExpense() {
 
       {!isIncome && plannedBudgets.length > 0 && (
         <Section label="Vincular ao orçamento (opcional)">
-          <select value={selectedBudget} onChange={e => setSelectedBudget(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-primary bg-white">
-            <option value="">Sem orçamento</option>
-            {plannedBudgets.map(b => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
+          <BottomSheetSelect
+            value={selectedBudget}
+            onChange={setSelectedBudget}
+            placeholder="Sem orçamento"
+            title="Orçamento"
+            options={plannedBudgets.map(b => ({ value: b.id, label: b.name }))}
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+          />
         </Section>
       )}
 

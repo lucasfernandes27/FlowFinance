@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { isIncome, kindOf } from '@/lib/categoryUtils';
+import { optimisticUpdateList, patchById } from '@/lib/optimistic';
 import { Check } from 'lucide-react';
 
 export default function QuickCategoryDialog({ transaction, categories = [], onClose }) {
@@ -18,14 +19,23 @@ export default function QuickCategoryDialog({ transaction, categories = [], onCl
       return;
     }
     setSavingId(category.id);
-    await base44.entities.Transaction.update(transaction.id, {
+    const patch = {
       category_id: category.id,
       category_name: category.name,
       category_color: category.color || '',
       category_icon: category.icon || '',
-    });
-    queryClient.invalidateQueries(['transactions']);
-    setSavingId('');
+    };
+    try {
+      await optimisticUpdateList(
+        queryClient,
+        ['transactions'],
+        patchById(transaction.id, patch),
+        () => base44.entities.Transaction.update(transaction.id, patch),
+      );
+    } finally {
+      queryClient.invalidateQueries(['transactions']);
+      setSavingId('');
+    }
     onClose();
   };
 

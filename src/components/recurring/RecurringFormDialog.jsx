@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { PAYMENT_METHODS, EXPENSE_KIND, INCOME_KIND } from '@/lib/categories';
 import { kindOf } from '@/lib/categoryUtils';
 import { roundMoney } from '@/lib/format';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 
 export default function RecurringFormDialog({ item, categories = [], onClose }) {
   const queryClient = useQueryClient();
@@ -85,20 +86,25 @@ export default function RecurringFormDialog({ item, categories = [], onClose }) 
 
           <div>
             <label className="text-xs font-medium text-slate-600 mb-1 block">Categoria</label>
-            <select value={categoryId} onChange={e => setCategoryId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-primary">
-              <option value="">Selecione</option>
-              {typeCategories.map(cat => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-            </select>
+            <BottomSheetSelect
+              value={categoryId}
+              onChange={setCategoryId}
+              title="Categoria"
+              options={typeCategories.map(cat => ({ value: cat.id, label: cat.name }))}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            />
           </div>
 
           {!isIncome && (
             <div>
               <label className="text-xs font-medium text-slate-600 mb-1 block">Pagamento</label>
-              <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-primary">
-                {PAYMENT_METHODS.map(method => <option key={method.value} value={method.value}>{method.label}</option>)}
-              </select>
+              <BottomSheetSelect
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                title="Forma de pagamento"
+                options={PAYMENT_METHODS.map(method => ({ value: method.value, label: method.label }))}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+              />
             </div>
           )}
 

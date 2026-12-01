@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
+import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
 
 const TYPE_OPTIONS = [
   { value: 'despesa', label: 'Saída' },
@@ -46,16 +47,14 @@ export default function PendingTransactionRow({ item, categories = [], onConfirm
             </button>
           ))}
         </div>
-        <select
+        <BottomSheetSelect
           value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-600 outline-none"
-        >
-          <option value="">Categoria</option>
-          {categories.map(cat => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </select>
+          onChange={setCategoryId}
+          placeholder="Categoria"
+          title="Categoria"
+          options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
+          className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-600"
+        />
       </div>
 
       <div className="flex gap-2">

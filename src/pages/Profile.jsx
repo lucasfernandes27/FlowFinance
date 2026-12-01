@@ -4,8 +4,10 @@ import { base44 } from '@/api/base44Client';
 import {
   Wallet, BarChart3, PiggyBank, FileText, Sparkles,
   Target, Repeat, LogOut, ChevronRight, User as UserIcon, Landmark, Palette,
+  Trash2, AlertTriangle,
 } from 'lucide-react';
 import ThemeOptions from '@/components/theme/ThemeOptions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const LINKS = [
   { to: '/contas', label: 'Contas conectadas', icon: Landmark },
@@ -20,10 +22,27 @@ const LINKS = [
 
 export default function Profile() {
   const [user, setUser] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => setUser(null));
   }, []);
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await base44.functions.invoke('deleteAccount', {});
+      await base44.auth.logout();
+    } catch (error) {
+      setDeleteError(
+        error?.response?.data?.error || error?.message || 'Não foi possível excluir a conta agora.',
+      );
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="px-4 pt-6 pb-8 space-y-5">
@@ -63,6 +82,65 @@ export default function Profile() {
       >
         <LogOut size={16} /> Sair da conta
       </button>
+
+      <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-2">
+        <div className="flex items-center gap-2">
+          <Trash2 size={16} className="text-red-500" />
+          <p className="text-sm font-medium text-slate-700">Excluir conta</p>
+        </div>
+        <p className="text-xs text-slate-400">
+          Apaga permanentemente sua conta e todos os seus dados financeiros.
+        </p>
+        <button
+          onClick={() => setConfirmDelete(true)}
+          className="w-full py-3 rounded-xl border border-red-100 text-sm font-medium text-red-500"
+        >
+          Excluir minha conta
+        </button>
+      </div>
+
+      {confirmDelete && (
+        <Dialog open onOpenChange={(open) => !open && !deleting && setConfirmDelete(false)}>
+          <DialogContent className="max-w-sm rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>Excluir sua conta?</DialogTitle>
+            </DialogHeader>
+
+            <div className="flex items-start gap-2.5 p-3 bg-red-50 border border-red-100 rounded-xl">
+              <AlertTriangle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-600">
+                Esta ação é permanente e não pode ser desfeita.
+              </p>
+            </div>
+
+            <ul className="text-xs text-slate-500 space-y-1.5 list-disc pl-4">
+              <li>Todos os lançamentos, categorias e orçamentos serão apagados.</li>
+              <li>Metas, recorrências e resumos gerados serão removidos.</li>
+              <li>Suas conexões bancárias serão desconectadas e o acesso revogado.</li>
+              <li>Você será desconectado e não poderá recuperar esses dados depois.</li>
+            </ul>
+
+            {deleteError && <p className="text-xs text-red-500">{deleteError}</p>}
+
+            <div className="flex gap-2 mt-1">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 text-sm font-medium disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deleting}
+                className="flex-1 py-3 rounded-xl bg-red-500 text-white text-sm font-medium disabled:opacity-60"
+              >
+                {deleting ? 'Excluindo…' : 'Excluir conta'}
+              </button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

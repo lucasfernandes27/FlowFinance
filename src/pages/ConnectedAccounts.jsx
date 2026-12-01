@@ -172,7 +172,11 @@ export default function ConnectedAccounts() {
   return (
     <div className="px-4 pt-6 pb-8 space-y-4">
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="p-1 -ml-1">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="flex items-center justify-center w-11 h-11 -ml-2"
+        >
           <ChevronLeft size={24} className="text-slate-600" />
         </button>
         <h1 className="text-lg font-semibold text-slate-900">Contas conectadas</h1>

@@ -116,12 +116,24 @@ export default function Summary() {
       {/* Period selector + generate */}
       <div className="bg-white rounded-2xl p-5 border border-slate-100 space-y-4">
         <div className="flex items-center justify-between">
-          <button onClick={() => changePeriod(-1)} className="p-1"><ChevronLeft size={22} className="text-slate-500" /></button>
+          <button
+            onClick={() => changePeriod(-1)}
+            aria-label="Período anterior"
+            className="flex items-center justify-center w-11 h-11 text-slate-500"
+          >
+            <ChevronLeft size={22} />
+          </button>
           <div className="text-center">
             <p className="text-sm text-slate-400">Gerar resumo de</p>
             <p className="text-base font-semibold text-slate-900">{getPeriodLabel(periodType, refDate)}</p>
           </div>
-          <button onClick={() => changePeriod(1)} className="p-1"><ChevronRight size={22} className="text-slate-500" /></button>
+          <button
+            onClick={() => changePeriod(1)}
+            aria-label="Próximo período"
+            className="flex items-center justify-center w-11 h-11 text-slate-500"
+          >
+            <ChevronRight size={22} />
+          </button>
         </div>
         {periodType === 'daily' && (
           <input

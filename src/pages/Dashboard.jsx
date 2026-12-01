@@ -17,6 +17,8 @@ import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import PullToRefresh from '@/components/ui/PullToRefresh';
+import { optimisticUpdateList, removeById } from '@/lib/optimistic';
 import { Link } from 'react-router-dom';
 import useRecurringRunner from '@/hooks/useRecurringRunner';
 import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
@@ -55,9 +57,19 @@ export default function Dashboard() {
   const percentage = budget && budget.monthly_limit > 0 ? (totalSpent / budget.monthly_limit) * 100 : 0;
   const showAlert = budget && percentage >= (budget.alert_threshold || 80);
 
+  const refreshAll = useCallback(() => queryClient.invalidateQueries(), [queryClient]);
+
   const handleDelete = useCallback(async (txn) => {
-    await base44.entities.Transaction.delete(txn.id);
-    queryClient.invalidateQueries(['transactions']);
+    try {
+      await optimisticUpdateList(
+        queryClient,
+        ['transactions'],
+        removeById(txn.id),
+        () => base44.entities.Transaction.delete(txn.id),
+      );
+    } finally {
+      queryClient.invalidateQueries(['transactions']);
+    }
   }, [queryClient]);
 
   if (loading) return <LoadingState />;
@@ -65,6 +77,7 @@ export default function Dashboard() {
   if (catError && categories.length === 0) return <ErrorState onRetry={refetchCats} />;
 
   return (
+    <PullToRefresh onRefresh={refreshAll}>
     <div className="px-4 pt-6 space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -186,5 +199,6 @@ export default function Dashboard() {
         )}
       </div>
     </div>
+    </PullToRefresh>
   );
 }
