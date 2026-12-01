@@ -15,6 +15,8 @@ import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
+import About from '@/pages/About';
+import Contact from '@/pages/Contact';
 import AppLayout from '@/components/layout/AppLayout';
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const AddExpense = lazy(() => import('@/pages/AddExpense'));
@@ -52,6 +54,8 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/sobre" element={<About />} />
+      <Route path="/contato" element={<Contact />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
