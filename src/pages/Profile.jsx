@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import {
   Wallet, BarChart3, PiggyBank, FileText, Sparkles,
-  Target, Repeat, LogOut, ChevronRight, User as UserIcon, Landmark,
+  Target, Repeat, LogOut, ChevronRight, User as UserIcon, Landmark, Palette,
 } from 'lucide-react';
+import ThemeOptions from '@/components/theme/ThemeOptions';
 
 const LINKS = [
   { to: '/contas', label: 'Contas conectadas', icon: Landmark },
@@ -36,6 +37,14 @@ export default function Profile() {
           <p className="font-medium text-slate-900 truncate">{user?.full_name || 'Minha conta'}</p>
           <p className="text-xs text-slate-400 truncate">{user?.email || ''}</p>
         </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Palette size={16} className="text-slate-400" />
+          <p className="text-sm font-medium text-slate-700">Aparência</p>
+        </div>
+        <ThemeOptions />
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">

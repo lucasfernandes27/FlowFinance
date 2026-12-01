@@ -16,6 +16,7 @@ import PendingBankNotice from '@/components/dashboard/PendingBankNotice';
 import BudgetProgress from '@/components/budget/BudgetProgress';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
+import ThemeToggle from '@/components/theme/ThemeToggle';
 import { Link } from 'react-router-dom';
 import useRecurringRunner from '@/hooks/useRecurringRunner';
 import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
@@ -65,9 +66,12 @@ export default function Dashboard() {
 
   return (
     <div className="px-4 pt-6 space-y-5">
-      <div>
-        <p className="text-sm text-slate-400">Resumo de</p>
-        <h1 className="text-xl font-bold text-slate-900">{getMonthNameFull(now.getMonth())} {now.getFullYear()}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-slate-400">Resumo de</p>
+          <h1 className="text-xl font-bold text-slate-900">{getMonthNameFull(now.getMonth())} {now.getFullYear()}</h1>
+        </div>
+        <ThemeToggle />
       </div>
 
       <div className="bg-gradient-to-br from-primary to-blue-600 rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
