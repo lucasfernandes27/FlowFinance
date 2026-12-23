@@ -20,6 +20,14 @@ export function monthsBetween(startStr, endStr) {
   return months;
 }
 
+// Aportes mensais cujas datas (addMonths) não ultrapassam o prazo.
+export function contributionsUntil(today, deadline, max = 1200) {
+  if (!deadline) return 0;
+  let count = 0;
+  while (count < max && addMonths(today, count + 1) <= deadline) count += 1;
+  return count;
+}
+
 // Simulador local de aporte mensal (nada é salvo nem enviado).
 export function simulateGoal({ target = 0, saved = 0, monthly = 0, deadline = '', today = todayStr() } = {}) {
   const targetValue = roundMoney(Number(target) || 0);
@@ -42,20 +50,25 @@ export function simulateGoal({ target = 0, saved = 0, monthly = 0, deadline = ''
     return result;
   }
   if (result.reached) return result;
-  if (monthlyValue <= 0) {
+
+  // Cálculo em centavos inteiros para não arrastar resíduo de ponto flutuante.
+  const remainingCents = Math.round(remaining * 100);
+  const monthlyCents = Math.round(monthlyValue * 100);
+
+  if (monthlyValue <= 0 || monthlyCents <= 0) {
     result.errors.push('Informe um aporte mensal maior que zero.');
     return result;
   }
 
-  result.months = Math.ceil(remaining / monthlyValue);
+  result.months = Math.ceil(remainingCents / monthlyCents);
   result.estimatedDate = addMonths(today, result.months);
 
   if (deadline) {
-    result.deadlineMonths = monthsBetween(today, deadline);
+    result.deadlineMonths = contributionsUntil(today, deadline);
     if (result.deadlineMonths <= 0) {
-      result.errors.push('O prazo precisa ser uma data futura.');
+      result.errors.push('O prazo não comporta nenhum aporte mensal. Escolha uma data mais distante.');
     } else {
-      result.requiredMonthly = roundMoney(remaining / result.deadlineMonths);
+      result.requiredMonthly = Math.ceil(remainingCents / result.deadlineMonths) / 100;
       result.onTrack = result.months <= result.deadlineMonths;
     }
   }

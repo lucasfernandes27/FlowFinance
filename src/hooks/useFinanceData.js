@@ -7,29 +7,17 @@ import {
   INCOME_KIND,
 } from '@/lib/categories';
 import { monthRange } from '@/lib/format';
+import { fetchAllPages } from '@/lib/paginate';
 
-const RANGE_LIMIT = 1000;
-const PAGE_SIZE = 500;
-const MAX_ROWS = 2000;
-
-// `filter` com options devolve uma página ({ items, has_more, next_cursor }):
-// percorre as páginas até atingir o limite pedido, sem truncar silenciosamente.
-async function listTransactions(query, limit = RANGE_LIMIT) {
-  const cap = Math.min(limit, MAX_ROWS);
-  const items = [];
-  let cursor = null;
-  let guard = 0;
-
-  do {
-    const options = { sort: '-date', limit: Math.max(Math.min(PAGE_SIZE, cap - items.length), 1) };
-    if (cursor) options.cursor = cursor;
-    const page = await base44.entities.Transaction.filter(query, options);
-    items.push(...(page.items || []));
-    cursor = page.has_more ? page.next_cursor : null;
-    guard += 1;
-  } while (cursor && items.length < cap && guard < 10);
-
-  return items;
+// `filter` com options devolve uma página ({ items, has_more, next_cursor }).
+// Período e orçamento percorrem todas as páginas; `limit` fica só nas listas curtas.
+async function listTransactions(query, limit) {
+  const fetchPage = options => base44.entities.Transaction.filter(query, { sort: '-date', ...options });
+  if (limit) {
+    const page = await fetchPage({ limit });
+    return page.items || [];
+  }
+  return fetchAllPages(fetchPage);
 }
 
 export function useCategories() {
@@ -165,7 +153,7 @@ export function useGoals() {
 export function useRecurringItems() {
   return useQuery({
     queryKey: ['recurring'],
-    queryFn: () => base44.entities.Recurring.list('-created_date', 100),
+    queryFn: () => fetchAllPages(options => base44.entities.Recurring.list(options), { sort: '-created_date' }),
     staleTime: 60 * 1000,
   });
 }

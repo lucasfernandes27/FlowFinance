@@ -1,22 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useRecurringItems } from '@/hooks/useFinanceData';
+import { fetchAllPages } from '@/lib/paginate';
 
-const PAGE_SIZE = 100;
-const MAX_PAGES = 60;
-
-// Lista completa por cursor: sem truncar em 50/500 e sem perder faturas antigas.
-async function listAll(entity, sort) {
-  const items = [];
-  let cursor;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await entity.list({ sort, limit: PAGE_SIZE, cursor });
-    items.push(...result.items);
-    cursor = result.has_more ? result.next_cursor : null;
-    if (!cursor) break;
-  }
-  return items;
-}
+// Lista completa por cursor: sem truncar e com erro explícito se a paginação travar.
+const listAll = (entity, sort) => fetchAllPages(options => entity.list(options), { sort });
 
 export function useCards() {
   return useQuery({

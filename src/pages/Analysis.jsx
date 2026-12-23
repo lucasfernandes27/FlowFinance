@@ -2,7 +2,7 @@ import { useCallback, useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { useCategories, useTransactionsByRange } from '@/hooks/useFinanceData';
-import { formatCurrency, getMonthName, getMonthNameFull, monthsRange, sumAmounts } from '@/lib/format';
+import { formatCurrency, getMonthName, getMonthNameFull, monthRange, monthsRange, sumAmounts } from '@/lib/format';
 import { isExpense, groupByCategory, groupByPlace, groupByLocation } from '@/lib/categoryUtils';
 import CategoryDonut from '@/components/charts/CategoryDonut';
 import MonthlyBars from '@/components/charts/MonthlyBars';
@@ -10,7 +10,7 @@ import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { useCardsAndBills } from '@/hooks/useCardsData';
 import { cardsExpensesCentsForMonth, invoicesAsExpenses } from '@/lib/cards';
-import { buildReportRows } from '@/lib/report';
+import { buildCashRows, buildReportRows } from '@/lib/report';
 import ReportSection from '@/components/analysis/ReportSection';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, MapPin, Lightbulb } from 'lucide-react';
 
@@ -41,7 +41,7 @@ export default function Analysis() {
 
   const expenses = useMemo(() => rangeTransactions.filter(isExpense), [rangeTransactions]);
 
-  const { cards, purchases } = useCardsAndBills();
+  const { cards, purchases, bills } = useCardsAndBills();
   const monthKey = `${selYear}-${String(selMonth + 1).padStart(2, '0')}`;
   const cardExpenses = useMemo(() => invoicesAsExpenses(cards, purchases, monthKey), [cards, purchases, monthKey]);
   const cardCents = useMemo(() => cardsExpensesCentsForMonth(cards, purchases, monthKey), [cards, purchases, monthKey]);
@@ -53,6 +53,18 @@ export default function Analysis() {
   const reportRows = useMemo(
     () => buildReportRows({ transactions: monthTransactions, cardExpenses }),
     [monthTransactions, cardExpenses],
+  );
+  // Caixa realizado do mês: contas quitadas na data de quitação e faturas na data de pagamento.
+  const cashRange = useMemo(() => monthRange(selYear, selMonth), [selYear, selMonth]);
+  const cashRows = useMemo(
+    () => buildCashRows({
+      transactions: monthTransactions,
+      bills,
+      cards,
+      periodStart: cashRange.start,
+      periodEnd: cashRange.end,
+    }),
+    [monthTransactions, bills, cards, cashRange],
   );
 
   const monthData = useMemo(() => {
@@ -243,6 +255,7 @@ export default function Analysis() {
 
       <ReportSection
         rows={reportRows}
+        cashRows={cashRows}
         periodLabel={`${getMonthNameFull(selMonth)} ${selYear}`}
         periodKey={monthKey}
       />

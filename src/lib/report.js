@@ -1,4 +1,5 @@
 import { formatCurrency, roundMoney, sumAmounts } from '@/lib/format';
+import { invoiceDueDate } from '@/lib/cards';
 
 const normalize = (value) =>
   String(value ?? '')
@@ -20,6 +21,64 @@ export function buildReportRows({ transactions = [], cardExpenses = [] }) {
       source: item.source === 'card' ? 'cartao' : 'lancamento',
     }))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+const within = (date, start, end) => {
+  const value = String(date || '').slice(0, 10);
+  return Boolean(value) && value >= start && value <= end;
+};
+
+// Visão de caixa realizado: lançamentos + contas quitadas (paid_date) + faturas pagas (paid_at).
+// As parcelas de competência não entram aqui, então nada é somado duas vezes.
+export function buildCashRows({ transactions = [], bills = [], cards = [], periodStart = '', periodEnd = '' } = {}) {
+  const rows = [];
+
+  transactions.forEach(txn => {
+    if (!within(txn.date, periodStart, periodEnd)) return;
+    rows.push({
+      id: txn.id,
+      date: txn.date || '',
+      description: txn.description || txn.category_name || 'Sem descrição',
+      category: txn.category_name || 'Sem categoria',
+      type: txn.type === 'receita' ? 'receita' : 'despesa',
+      amount: roundMoney(Number(txn.amount) || 0),
+      source: 'lancamento',
+    });
+  });
+
+  bills
+    .filter(bill => (bill.status || 'aberta') === 'quitada')
+    .forEach(bill => {
+      const date = bill.paid_date || bill.due_date;
+      if (!within(date, periodStart, periodEnd)) return;
+      rows.push({
+        id: `bill-${bill.id}`,
+        date,
+        description: bill.description || 'Conta quitada',
+        category: bill.category_name || (bill.type === 'receber' ? 'Contas a receber' : 'Contas a pagar'),
+        type: bill.type === 'receber' ? 'receita' : 'despesa',
+        amount: roundMoney((Number(bill.amount_cents) || 0) / 100),
+        source: 'conta',
+      });
+    });
+
+  cards.forEach(card => {
+    (card.paid_invoices || []).forEach(entry => {
+      const date = entry.paid_at || invoiceDueDate(card, entry.month);
+      if (!within(date, periodStart, periodEnd)) return;
+      rows.push({
+        id: `fatura-${card.id}-${entry.month}`,
+        date,
+        description: `Fatura ${card.name}`,
+        category: 'Fatura de cartão',
+        type: 'despesa',
+        amount: roundMoney((Number(entry.amount_cents) || 0) / 100),
+        source: 'fatura',
+      });
+    });
+  });
+
+  return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 
 export function filterReportRows(rows = [], { type = 'despesas', category = 'todas', term = '' } = {}) {

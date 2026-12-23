@@ -12,20 +12,35 @@ const TYPE_OPTIONS = [
   { value: 'todas', label: 'Tudo' },
 ];
 
-export default function ReportSection({ rows = [], periodLabel = '', periodKey = 'periodo' }) {
+const BASE_OPTIONS = [
+  { value: 'competencia', label: 'Competência' },
+  { value: 'caixa', label: 'Caixa realizado' },
+];
+
+const BASE_HINT = {
+  competencia: 'parcelas de fatura contam no mês do vencimento.',
+  caixa: 'contas contam na data de quitação e faturas na data de pagamento.',
+};
+
+const SOURCE_LABEL = { cartao: 'cartão', conta: 'conta', fatura: 'fatura' };
+
+export default function ReportSection({ rows = [], cashRows = [], periodLabel = '', periodKey = 'periodo' }) {
+  const [base, setBase] = useState('competencia');
   const [type, setType] = useState('despesas');
   const [category, setCategory] = useState('todas');
   const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
 
+  const baseRows = base === 'caixa' ? cashRows : rows;
+
   const filtered = useMemo(
-    () => filterReportRows(rows, { type, category, term }),
-    [rows, type, category, term],
+    () => filterReportRows(baseRows, { type, category, term }),
+    [baseRows, type, category, term],
   );
   const totals = useMemo(() => reportTotals(filtered), [filtered]);
   const chartData = useMemo(() => categoryTotals(filtered).slice(0, 6), [filtered]);
-  const categories = useMemo(() => categoryTotals(rows).map(item => item.name), [rows]);
+  const categories = useMemo(() => categoryTotals(baseRows).map(item => item.name), [baseRows]);
 
   const exportPdf = () => {
     if (busy) return;
@@ -34,7 +49,7 @@ export default function ReportSection({ rows = [], periodLabel = '', periodKey =
     try {
       downloadReportPdf({
         title: `Relatório de ${periodLabel}`,
-        subtitle: `Filtro: ${type === 'todas' ? 'tudo' : type}${category !== 'todas' ? ` · ${category}` : ''}${term ? ` · busca "${term}"` : ''}`,
+        subtitle: `Base: ${base === 'caixa' ? 'caixa realizado' : 'competência'} · Filtro: ${type === 'todas' ? 'tudo' : type}${category !== 'todas' ? ` · ${category}` : ''}${term ? ` · busca "${term}"` : ''}`,
         summary: formatReportSummary(totals),
         rows: filtered.map(row => ({
           date: formatDate(row.date),
@@ -62,7 +77,7 @@ export default function ReportSection({ rows = [], periodLabel = '', periodKey =
         { v: row.description, type: 'text' },
         { v: row.category, type: 'text' },
         { v: row.type, type: 'text' },
-        { v: row.source === 'cartao' ? 'Cartão' : 'Lançamento', type: 'text' },
+        { v: SOURCE_LABEL[row.source] ? SOURCE_LABEL[row.source] : 'Lançamento', type: 'text' },
         { v: row.amount, type: 'number' },
       ]);
       const totalRow = [
@@ -93,6 +108,22 @@ export default function ReportSection({ rows = [], periodLabel = '', periodKey =
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
+        <div className="flex bg-slate-100 rounded-xl p-1">
+          {BASE_OPTIONS.map(option => (
+            <button
+              key={option.value}
+              onClick={() => setBase(option.value)}
+              aria-pressed={base === option.value}
+              className={`flex-1 min-h-[44px] rounded-lg text-xs font-medium ${base === option.value ? 'bg-white text-primary shadow-sm' : 'text-slate-500'}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-slate-400">
+          {base === 'caixa' ? 'Caixa realizado' : 'Competência'}: {BASE_HINT[base]}
+        </p>
+
         <div className="flex bg-slate-100 rounded-xl p-1">
           {TYPE_OPTIONS.map(option => (
             <button
@@ -137,7 +168,7 @@ export default function ReportSection({ rows = [], periodLabel = '', periodKey =
           ))}
         </div>
 
-        {rows.length === 0 ? (
+        {baseRows.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-sm text-slate-400">Nenhum lançamento neste período</p>
             <p className="text-xs text-slate-400 mt-1">Registre gastos ou compras no cartão para gerar relatórios.</p>
@@ -178,7 +209,7 @@ export default function ReportSection({ rows = [], periodLabel = '', periodKey =
                     <p className="text-sm text-slate-700 truncate">{row.description}</p>
                     <p className="text-xs text-slate-400 truncate">
                       {formatDate(row.date)} · {row.category}
-                      {row.source === 'cartao' ? ' · cartão' : ''}
+                      {SOURCE_LABEL[row.source] ? ` · ${SOURCE_LABEL[row.source]}` : ''}
                     </p>
                   </div>
                   <span className={`text-sm font-medium ${row.type === 'receita' ? 'text-green-600' : 'text-slate-900'}`}>
