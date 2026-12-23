@@ -72,8 +72,11 @@ export default function Bills() {
     setBusyId(bill.id);
     setNotice(null);
     try {
-      const nextStatus = isBillSettled(bill) ? 'aberta' : 'quitada';
-      await base44.entities.Bill.update(bill.id, {
+      // Estado lido do cache: clique repetido não desfaz a quitação recém-feita.
+      const cached = queryClient.getQueryData(['bills']);
+      const fresh = (Array.isArray(cached) ? cached : []).find(item => item.id === bill.id) || bill;
+      const nextStatus = isBillSettled(fresh) ? 'aberta' : 'quitada';
+      await base44.entities.Bill.update(fresh.id, {
         status: nextStatus,
         paid_date: nextStatus === 'quitada' ? today : '',
       });

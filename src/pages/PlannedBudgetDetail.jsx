@@ -6,7 +6,7 @@ import { formatCurrency, formatDate } from '@/lib/format';
 import { buildCategoryMap, resolveCategory } from '@/lib/categoryUtils';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
-import { ChevronLeft, FileDown, TrendingUp, TrendingDown } from 'lucide-react';
+import { ChevronLeft, FileDown } from 'lucide-react';
 
 export default function PlannedBudgetDetail() {
   const { id } = useParams();

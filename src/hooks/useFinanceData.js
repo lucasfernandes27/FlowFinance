@@ -54,6 +54,10 @@ export function useCategories() {
   });
 }
 
+/**
+ * @param {string} [start] data inicial (AAAA-MM-DD)
+ * @param {string} [end] data final (AAAA-MM-DD)
+ */
 export function useTransactionsByRange(start, end) {
   return useQuery({
     queryKey: ['transactions', 'range', start, end],
@@ -63,11 +67,18 @@ export function useTransactionsByRange(start, end) {
   });
 }
 
+/**
+ * @param {number} year
+ * @param {number} month mês 0-based
+ */
 export function useTransactionsByMonth(year, month) {
   const { start, end } = monthRange(year, month);
   return useTransactionsByRange(start, end);
 }
 
+/**
+ * @param {number} [limit]
+ */
 export function useRecentTransactions(limit = 6) {
   return useQuery({
     queryKey: ['transactions', 'recent', limit],
@@ -76,6 +87,9 @@ export function useRecentTransactions(limit = 6) {
   });
 }
 
+/**
+ * @param {string} [budgetId]
+ */
 export function useTransactionsByBudget(budgetId) {
   return useQuery({
     queryKey: ['transactions', 'budget', budgetId],
@@ -116,6 +130,9 @@ export function usePlannedBudgets() {
   });
 }
 
+/**
+ * @param {string} [id]
+ */
 export function usePlannedBudget(id) {
   return useQuery({
     queryKey: ['plannedBudget', id],
@@ -125,6 +142,9 @@ export function usePlannedBudget(id) {
   });
 }
 
+/**
+ * @param {string} [budgetId]
+ */
 export function useBudgetItems(budgetId) {
   return useQuery({
     queryKey: ['budgetItems', budgetId],
@@ -150,6 +170,9 @@ export function useRecurringItems() {
   });
 }
 
+/**
+ * @param {"daily"|"weekly"|"monthly"} periodType
+ */
 export function useSummaries(periodType) {
   return useQuery({
     queryKey: ['summaries', periodType],

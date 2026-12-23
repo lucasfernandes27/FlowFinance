@@ -12,6 +12,9 @@ const USER_ENTITIES = [
   'Place',
   'BankTransaction',
   'BankConnection',
+  'Card',
+  'CardPurchase',
+  'Bill',
 ];
 
 export default async function (req) {

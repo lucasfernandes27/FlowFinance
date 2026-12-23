@@ -4,10 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCategories, usePlannedBudgets } from '@/hooks/useFinanceData';
 import { formatCurrency, formatDate, todayStr } from '@/lib/format';
-import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
-import { ChevronLeft, Plus, X, Check, FileText, Trash2, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Plus, Check, FileText, Trash2, ChevronRight } from 'lucide-react';
 
 export default function PlannedBudgets() {
   const navigate = useNavigate();

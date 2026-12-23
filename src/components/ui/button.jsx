@@ -34,15 +34,22 @@ const buttonVariants = cva(
   }
 )
 
-const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "button"
+/**
+ * @param {import("react").ComponentPropsWithoutRef<"button"> & import("class-variance-authority").VariantProps<typeof buttonVariants> & { asChild?: boolean }} props
+ * @param {import("react").ForwardedRef<HTMLButtonElement>} ref
+ */
+function ButtonBase({ className, variant, size, asChild = false, ...props }, ref) {
+  const Comp = asChild ? Slot : "button";
   return (
-    (<Comp
+    <Comp
       className={cn(buttonVariants({ variant, size, className }))}
       ref={ref}
-      {...props} />)
+      {...props} />
   );
-})
+}
+
+/** @type {import("react").ForwardRefExoticComponent<import("react").ComponentPropsWithoutRef<"button"> & import("class-variance-authority").VariantProps<typeof buttonVariants> & { asChild?: boolean } & import("react").RefAttributes<HTMLButtonElement>>} */
+const Button = React.forwardRef(ButtonBase);
 Button.displayName = "Button"
 
 export { Button, buttonVariants }

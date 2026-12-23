@@ -63,14 +63,23 @@ export default function Cards() {
     setPaying(true);
     setNotice(null);
     try {
-      const current = selected.paid_invoices || [];
-      const next = paid
-        ? current.filter(entry => entry.month !== monthKey)
-        : [...current, { month: monthKey, amount_cents: totalCents, paid_at: todayStr() }];
-      await base44.entities.Card.update(selected.id, { paid_invoices: next });
+      // Usa a versão mais recente do cache e mantém no máximo um registro por mês.
+      const cached = queryClient.getQueryData(['cards']);
+      const fresh = (Array.isArray(cached) ? cached : []).find(card => card.id === selected.id) || selected;
+      const current = fresh.paid_invoices || [];
+      const alreadyPaid = current.some(entry => entry.month === monthKey);
+      const others = current.filter(entry => entry.month !== monthKey);
+      const next = alreadyPaid
+        ? others
+        : [...others, { month: monthKey, amount_cents: totalCents, paid_at: todayStr() }];
+
+      await base44.entities.Card.update(fresh.id, { paid_invoices: next });
+      queryClient.setQueryData(['cards'], (old) => (Array.isArray(old)
+        ? old.map(card => (card.id === fresh.id ? { ...card, paid_invoices: next } : card))
+        : old));
       invalidateCardData(queryClient);
       setNotice(
-        paid
+        alreadyPaid
           ? 'Quitação desfeita. A fatura volta a ficar em aberto.'
           : 'Fatura marcada como quitada (registro interno, sem novo lançamento).',
       );

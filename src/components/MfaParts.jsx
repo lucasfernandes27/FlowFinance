@@ -235,6 +235,10 @@ export function RememberDevice({ checked, onChange }) {
 }
 
 // Seconds left before another text message can be sent.
+/**
+ * Countdown em segundos usado nos controles de reenvio.
+ * @returns {[number, import("react").Dispatch<import("react").SetStateAction<number>>]}
+ */
 export function useCooldown() {
   const [left, setLeft] = useState(0);
   useEffect(() => {
