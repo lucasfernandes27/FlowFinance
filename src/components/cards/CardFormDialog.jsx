@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { centsToInput, parseAmountToCents } from '@/lib/cards';
+import { centsToInput, hasClosedCycleHistory, parseAmountToCents } from '@/lib/cards';
 import { invalidateCardData } from '@/hooks/useCardsData';
 
 const COLORS = ['#2463EB', '#7C3AED', '#DB2777', '#F59E0B', '#10B981', '#0EA5E9'];
 
 const EMPTY = { name: '', brand: '', limit: '', closing_day: '5', due_day: '12', color: COLORS[0] };
 
-export default function CardFormDialog({ open, onClose, card }) {
+export default function CardFormDialog({ open, onClose, card, purchases = [] }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
@@ -35,6 +35,9 @@ export default function CardFormDialog({ open, onClose, card }) {
 
   const update = (field) => (event) => setForm(prev => ({ ...prev, [field]: event.target.value }));
 
+  // Ciclo já usado por faturas passadas/quitadas: mudar o fechamento remapearia o histórico.
+  const cycleLocked = Boolean(card) && hasClosedCycleHistory(card, purchases);
+
   const handleSave = async () => {
     if (saving) return;
     const name = form.name.trim();
@@ -46,6 +49,10 @@ export default function CardFormDialog({ open, onClose, card }) {
     }
     if (!(closing >= 1 && closing <= 31) || !(due >= 1 && due <= 31)) {
       setError('Fechamento e vencimento devem ser dias entre 1 e 31.');
+      return;
+    }
+    if (cycleLocked && closing !== Number(card.closing_day)) {
+      setError('Este cartão já tem faturas passadas ou quitadas: o dia de fechamento não pode mudar.');
       return;
     }
     setSaving(true);
@@ -123,7 +130,8 @@ export default function CardFormDialog({ open, onClose, card }) {
                 max="31"
                 value={form.closing_day}
                 onChange={update('closing_day')}
-                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px]"
+                disabled={cycleLocked}
+                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px] disabled:opacity-60"
               />
             </div>
             <div className="flex-1">
@@ -139,6 +147,13 @@ export default function CardFormDialog({ open, onClose, card }) {
               />
             </div>
           </div>
+
+          {cycleLocked && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+              O fechamento está travado: este cartão já tem faturas passadas ou quitadas. O vencimento ainda pode
+              ser ajustado.
+            </p>
+          )}
 
           <div>
             <p className="text-xs font-medium text-slate-500">Cor</p>

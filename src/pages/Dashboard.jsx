@@ -68,16 +68,10 @@ export default function Dashboard() {
   const categoryBreakdown = useMemo(() => groupByCategory(breakdownSource, categories), [breakdownSource, categories]);
   const placeBreakdown = useMemo(() => groupByPlace(breakdownSource), [breakdownSource]);
 
-  // A previsão parte do saldo em caixa (sem faturas) para não contar a fatura duas vezes.
+  // A previsão calcula o próprio caixa realizado (lançamentos + contas + faturas quitadas).
   const forecast = useMemo(
-    () => buildForecast({
-      balanceCents: Math.round(sumAmounts([totalIncome, -cashSpent]) * 100),
-      bills,
-      cards,
-      purchases,
-      recurring,
-    }),
-    [totalIncome, cashSpent, bills, cards, purchases, recurring],
+    () => buildForecast({ transactions: monthTransactions, bills, cards, purchases, recurring }),
+    [monthTransactions, bills, cards, purchases, recurring],
   );
   const billsOpenCents = useMemo(
     () => billsTotalCents(bills.filter(bill => !isBillSettled(bill) && String(bill.due_date || '').slice(0, 7) === monthKey)),
@@ -131,8 +125,9 @@ export default function Dashboard() {
       </div>
 
       <div className="bg-gradient-to-br from-primary to-blue-600 rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-        <p className="text-sm text-white/80">Saldo do mês</p>
+        <p className="text-sm text-white/80">Resultado do mês</p>
         <p className="text-3xl font-bold mt-1">{formatCurrency(balance)}</p>
+        <p className="text-xs text-white/70 mt-1">Competência: lançamentos e faturas com vencimento no mês</p>
 
         <div className="flex gap-3 mt-4">
           <div className="flex items-center gap-2 flex-1 bg-white/10 rounded-xl px-3 py-2">

@@ -150,7 +150,7 @@ export default function Analysis() {
       </div>
 
       <div className="bg-white rounded-2xl p-5 border border-slate-100 text-center">
-        <p className="text-sm text-slate-400">Total gasto</p>
+        <p className="text-sm text-slate-400">Total gasto (competência)</p>
         <p className="text-3xl font-bold text-slate-900 mt-1">{formatCurrency(monthData.total)}</p>
         {cardCents > 0 && (
           <p className="text-xs text-slate-400 mt-1">Inclui {formatCurrency(cardCents / 100)} de faturas de cartão</p>

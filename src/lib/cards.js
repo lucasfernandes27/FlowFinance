@@ -1,4 +1,4 @@
-import { formatCurrency, getMonthNameFull } from '@/lib/format';
+import { formatCurrency, getMonthNameFull, todayStr } from '@/lib/format';
 import { dueDateFor } from '@/lib/recurring';
 
 export const MAX_INSTALLMENTS = 24;
@@ -6,7 +6,7 @@ export const MAX_INSTALLMENTS = 24;
 // Valores do usuário ("1.234,56") → centavos inteiros.
 export function parseAmountToCents(value) {
   if (typeof value === 'number') {
-    return Number.isFinite(value) ? Math.round(value * 100) : 0;
+    return Number.isFinite(value) && value > 0 ? Math.round(value * 100) : 0;
   }
   const raw = String(value ?? '').trim().replace(/[R$\s]/g, '');
   if (!raw) return 0;
@@ -75,6 +75,17 @@ export function installmentsOf(purchase, closingDay) {
   }));
 }
 
+// Meses de fatura gerados pelas parcelas das compras ativas (inclui faturas antigas).
+export function invoiceMonthsFor(purchases = [], closingDay) {
+  const months = new Set();
+  purchases
+    .filter(isActivePurchase)
+    .forEach(purchase => {
+      installmentsOf(purchase, closingDay).forEach(installment => months.add(installment.monthKey));
+    });
+  return [...months].sort();
+}
+
 export function invoiceItemsFor(purchases = [], closingDay, monthKey) {
   const items = [];
   purchases.filter(isActivePurchase).forEach(purchase => {
@@ -104,6 +115,25 @@ export function isInvoicePaid(card, monthKey) {
   return (card?.paid_invoices || []).some(entry => entry.month === monthKey);
 }
 
+// Compra com alguma parcela em fatura já quitada: parcelas não podem mais mudar.
+export function purchaseHasPaidInstallments(card, purchase) {
+  if (!card || !purchase) return false;
+  const paidMonths = new Set((card.paid_invoices || []).map(entry => entry.month));
+  if (paidMonths.size === 0) return false;
+  return installmentsOf(purchase, card.closing_day).some(installment => paidMonths.has(installment.monthKey));
+}
+
+// O ciclo já foi usado por faturas passadas ou quitadas: mudar o fechamento remapearia o histórico.
+export function hasClosedCycleHistory(card, purchases = [], today = todayStr()) {
+  if (!card) return false;
+  if ((card.paid_invoices || []).length > 0) return true;
+  const currentMonth = monthKeyOf(today);
+  return cardPurchases(purchases, card.id)
+    .filter(isActivePurchase)
+    .some(purchase => installmentsOf(purchase, card.closing_day)
+      .some(installment => installment.monthKey < currentMonth));
+}
+
 export function cardPurchases(purchases = [], cardId) {
   return purchases.filter(purchase => purchase.card_id === cardId);
 }
@@ -114,9 +144,20 @@ export function cardCommittedCents(purchases = []) {
     .reduce((sum, purchase) => sum + (Number(purchase.total_cents) || 0), 0);
 }
 
+// Parcelas ainda em aberto: compras ativas com fatura não quitada.
+export function openInstallmentsCents(card, purchases = []) {
+  const paidMonths = new Set((card?.paid_invoices || []).map(entry => entry.month));
+  return cardPurchases(purchases, card?.id)
+    .filter(isActivePurchase)
+    .reduce((sum, purchase) => sum + installmentsOf(purchase, card?.closing_day)
+      .filter(installment => !paidMonths.has(installment.monthKey))
+      .reduce((subtotal, installment) => subtotal + installment.cents, 0), 0);
+}
+
+// Limite disponível: desconta apenas parcelas ativas e ainda não quitadas.
 export function cardAvailableCents(card, purchases = []) {
   const limit = Number(card?.limit_cents) || 0;
-  return limit - cardCommittedCents(cardPurchases(purchases, card?.id));
+  return limit - openInstallmentsCents(card, purchases);
 }
 
 // Faturas cujo vencimento cai no mês informado.

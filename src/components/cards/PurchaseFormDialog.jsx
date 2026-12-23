@@ -3,7 +3,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
-import { centsToInput, formatCents, invoiceMonthFor, monthKeyLabel, parseAmountToCents, splitInstallments } from '@/lib/cards';
+import {
+  centsToInput,
+  formatCents,
+  invoiceMonthFor,
+  monthKeyLabel,
+  parseAmountToCents,
+  purchaseHasPaidInstallments,
+  splitInstallments,
+} from '@/lib/cards';
 import { invalidateCardData } from '@/hooks/useCardsData';
 import { todayStr } from '@/lib/format';
 
@@ -44,6 +52,8 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
   const parts = Number(form.installments) || 1;
   const preview = useMemo(() => splitInstallments(totalCents, parts), [totalCents, parts]);
   const firstInvoice = card ? invoiceMonthFor(form.purchase_date || todayStr(), card.closing_day) : '';
+  // Parcela já quitada trava valor, data e número de parcelas.
+  const locked = Boolean(purchase) && purchaseHasPaidInstallments(card, purchase);
 
   const handleSave = async () => {
     if (saving || !card) return;
@@ -52,7 +62,7 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
       setError('Informe a descrição da compra.');
       return;
     }
-    if (totalCents <= 0) {
+    if (!locked && totalCents <= 0) {
       setError('Informe um valor maior que zero.');
       return;
     }
@@ -62,9 +72,9 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
     const payload = {
       card_id: card.id,
       description,
-      total_cents: totalCents,
-      installments: parts,
-      purchase_date: form.purchase_date || todayStr(),
+      total_cents: locked ? Number(purchase.total_cents) || 0 : totalCents,
+      installments: locked ? Number(purchase.installments) || 1 : parts,
+      purchase_date: locked ? purchase.purchase_date : (form.purchase_date || todayStr()),
       category_id: category?.id || '',
       category_name: category?.name || '',
       category_color: category?.color || '',
@@ -113,7 +123,8 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
                 onChange={(event) => setForm(prev => ({ ...prev, total: event.target.value }))}
                 inputMode="decimal"
                 placeholder="0,00"
-                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px]"
+                disabled={locked}
+                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px] disabled:opacity-60"
               />
             </div>
             <div className="flex-1">
@@ -123,7 +134,8 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
                 type="date"
                 value={form.purchase_date}
                 onChange={(event) => setForm(prev => ({ ...prev, purchase_date: event.target.value }))}
-                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px]"
+                disabled={locked}
+                className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px] disabled:opacity-60"
               />
             </div>
           </div>
@@ -136,6 +148,7 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
                 onChange={(value) => setForm(prev => ({ ...prev, installments: value }))}
                 options={INSTALLMENT_OPTIONS}
                 title="Parcelas"
+                disabled={locked}
                 className="mt-1 w-full px-3 py-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 min-h-[44px]"
               />
             </div>
@@ -152,7 +165,16 @@ export default function PurchaseFormDialog({ open, onClose, card, purchase, cate
             </div>
           </div>
 
-          {totalCents > 0 && (
+          {locked && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
+              <p className="text-xs text-amber-700">
+                Esta compra já tem parcelas quitadas: valor, data e número de parcelas não podem mudar. Você
+                ainda pode ajustar descrição e categoria.
+              </p>
+            </div>
+          )}
+
+          {!locked && totalCents > 0 && (
             <div className="p-3 bg-slate-50 rounded-xl">
               <p className="text-xs text-slate-600">
                 {parts > 1

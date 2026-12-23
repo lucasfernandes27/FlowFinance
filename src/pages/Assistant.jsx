@@ -4,7 +4,7 @@ import { useTransactionsByMonth, useCategories, useBudget } from '@/hooks/useFin
 import { useCardsAndBills } from '@/hooks/useCardsData';
 import { buildForecast } from '@/lib/forecast';
 import { answerQuestion, ASSISTANT_SUGGESTIONS } from '@/lib/assistant';
-import { getMonthNameFull, sumAmounts } from '@/lib/format';
+import { getMonthNameFull } from '@/lib/format';
 import { ChevronLeft, Send, Sparkles, ShieldCheck } from 'lucide-react';
 
 export default function Assistant() {
@@ -20,21 +20,13 @@ export default function Assistant() {
 
   const monthLabel = `${getMonthNameFull(now.getMonth())} de ${now.getFullYear()}`;
 
-  const context = useMemo(() => {
-    const expenses = monthTransactions.filter(txn => txn.type !== 'receita');
-    const incomes = monthTransactions.filter(txn => txn.type === 'receita');
-    const cashCents = Math.round(sumAmounts([
-      ...incomes.map(txn => txn.amount),
-      ...expenses.map(txn => -txn.amount),
-    ]) * 100);
-    return {
-      transactions: monthTransactions,
-      categories,
-      budget,
-      monthLabel,
-      forecast: buildForecast({ balanceCents: cashCents, bills, cards, purchases, recurring }),
-    };
-  }, [monthTransactions, categories, budget, monthLabel, bills, cards, purchases, recurring]);
+  const context = useMemo(() => ({
+    transactions: monthTransactions,
+    categories,
+    budget,
+    monthLabel,
+    forecast: buildForecast({ transactions: monthTransactions, bills, cards, purchases, recurring }),
+  }), [monthTransactions, categories, budget, monthLabel, bills, cards, purchases, recurring]);
 
   const ask = (text) => {
     const value = String(text ?? question).trim();

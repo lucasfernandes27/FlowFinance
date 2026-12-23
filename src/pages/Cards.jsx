@@ -308,6 +308,7 @@ export default function Cards() {
       <CardFormDialog
         open={cardDialog.open}
         card={cardDialog.card}
+        purchases={purchases}
         onClose={() => setCardDialog({ open: false, card: null })}
       />
       {selected && (

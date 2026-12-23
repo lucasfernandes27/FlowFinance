@@ -101,15 +101,17 @@ export function answerQuestion(question, context = {}) {
     if (!forecast) {
       return { answer: 'Ainda não consegui calcular a projeção do mês.', details: [] };
     }
+    const overdue = forecast.overdueCount || 0;
+    const overdueNote = overdue > 0 ? `, já incluindo ${overdue} compromisso(s) em atraso` : '';
     return {
       answer: forecast.deficit
-        ? `A previsão até o fim do mês é negativa em ${formatCurrency(Math.abs(forecast.projectedCents) / 100)}. Vale revisar as contas a pagar.`
-        : `A previsão até o fim do mês é de ${formatCurrency(forecast.projectedCents / 100)}.`,
+        ? `A projeção de caixa até o fim do mês é negativa em ${formatCurrency(Math.abs(forecast.projectedCents) / 100)}${overdueNote}. Vale revisar as contas a pagar.`
+        : `A projeção de caixa até o fim do mês é de ${formatCurrency(forecast.projectedCents / 100)}${overdueNote}.`,
       details: [
-        { label: 'Saldo em caixa', value: formatCurrency(forecast.balanceCents / 100) },
+        { label: 'Caixa realizado', value: formatCurrency(forecast.realizedCents / 100) },
         { label: 'Entradas previstas', value: formatCurrency(forecast.inflowCents / 100) },
         { label: 'Saídas previstas', value: formatCurrency(forecast.outflowCents / 100) },
-        { label: 'Compromissos', value: String(forecast.entries.length) },
+        { label: 'Em atraso', value: String(overdue) },
       ],
     };
   }
@@ -131,7 +133,7 @@ export function answerQuestion(question, context = {}) {
 
   if (/(saldo|sobra|sobrou)/.test(text)) {
     return {
-      answer: `O saldo de ${monthLabel} é ${formatCurrency(roundMoney(incomeTotal - expenseTotal))}.`,
+      answer: `O saldo dos lançamentos de ${monthLabel} é ${formatCurrency(roundMoney(incomeTotal - expenseTotal))} (sem faturas de cartão).`,
       details: [
         { label: 'Receitas', value: formatCurrency(incomeTotal) },
         { label: 'Despesas', value: formatCurrency(expenseTotal) },
