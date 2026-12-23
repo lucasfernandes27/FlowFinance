@@ -62,7 +62,7 @@ export default function BudgetSettings() {
       } else {
         await base44.entities.Budget.create(data);
       }
-      queryClient.invalidateQueries(['budget']);
+      queryClient.invalidateQueries({ queryKey: ['budget'] });
     } catch (error) {
       console.error(error);
     } finally {
@@ -73,7 +73,7 @@ export default function BudgetSettings() {
   const handleCategoryLimit = async (catId, limit) => {
     try {
       await base44.entities.Category.update(catId, { monthly_limit: limit ? roundMoney(parseFloat(limit)) : null });
-      queryClient.invalidateQueries(['categories']);
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (error) {
       console.error(error);
     }

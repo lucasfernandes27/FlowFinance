@@ -67,11 +67,11 @@ export default function ConnectedAccounts() {
             if (replaceConnection) {
               await base44.functions.invoke('bankDisconnect', { connectionId: replaceConnection.id });
             }
-            queryClient.invalidateQueries(['bank']);
-            queryClient.invalidateQueries(['transactions']);
+            queryClient.invalidateQueries({ queryKey: ['bank'] });
+            queryClient.invalidateQueries({ queryKey: ['transactions'] });
             setTab('contas');
           } catch (error) {
-            queryClient.invalidateQueries(['bank']);
+            queryClient.invalidateQueries({ queryKey: ['bank'] });
             setNotice(errorText(error, 'A conta foi autorizada, mas a sincronização falhou.'));
           }
           setConnecting(false);
@@ -96,15 +96,15 @@ export default function ConnectedAccounts() {
     setNotice(null);
     try {
       const { data } = await base44.functions.invoke('bankSync', { connectionId: connection.id });
-      queryClient.invalidateQueries(['bank']);
-      queryClient.invalidateQueries(['transactions']);
+      queryClient.invalidateQueries({ queryKey: ['bank'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
       setNotice(
         data?.created > 0
           ? `${data.created} movimentação(ões) somada(s) aos seus gastos.`
           : 'Sincronizado. Nenhuma movimentação nova.',
       );
     } catch (error) {
-      queryClient.invalidateQueries(['bank']);
+      queryClient.invalidateQueries({ queryKey: ['bank'] });
       setNotice(errorText(error, 'Não foi possível sincronizar agora.'));
     } finally {
       setSyncingId(null);
@@ -116,7 +116,7 @@ export default function ConnectedAccounts() {
     setDisconnecting(null);
     try {
       await base44.functions.invoke('bankDisconnect', { connectionId: target.id });
-      queryClient.invalidateQueries(['bank']);
+      queryClient.invalidateQueries({ queryKey: ['bank'] });
       setNotice('Banco desconectado. Os lançamentos já importados foram mantidos.');
     } catch (error) {
       setNotice(errorText(error, 'Não foi possível desconectar agora.'));
@@ -154,8 +154,8 @@ export default function ConnectedAccounts() {
       type,
       transaction_id: transactionId,
     });
-    queryClient.invalidateQueries(['bank']);
-    queryClient.invalidateQueries(['transactions']);
+    queryClient.invalidateQueries({ queryKey: ['bank'] });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
   };
 
   const handleIgnore = async (item) => {
@@ -163,8 +163,8 @@ export default function ConnectedAccounts() {
       await base44.entities.Transaction.delete(item.transaction_id);
     }
     await base44.entities.BankTransaction.update(item.id, { status: 'ignorado' });
-    queryClient.invalidateQueries(['bank']);
-    queryClient.invalidateQueries(['transactions']);
+    queryClient.invalidateQueries({ queryKey: ['bank'] });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
   };
 
   const activeConnections = connections.filter((item) => item.status !== 'desconectado');

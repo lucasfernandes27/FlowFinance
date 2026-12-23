@@ -9,10 +9,27 @@ import {
 import { monthRange } from '@/lib/format';
 
 const RANGE_LIMIT = 1000;
+const PAGE_SIZE = 500;
+const MAX_ROWS = 2000;
 
+// `filter` com options devolve uma página ({ items, has_more, next_cursor }):
+// percorre as páginas até atingir o limite pedido, sem truncar silenciosamente.
 async function listTransactions(query, limit = RANGE_LIMIT) {
-  const page = await base44.entities.Transaction.filter(query, { sort: '-date', limit });
-  return page.items || [];
+  const cap = Math.min(limit, MAX_ROWS);
+  const items = [];
+  let cursor = null;
+  let guard = 0;
+
+  do {
+    const options = { sort: '-date', limit: Math.max(Math.min(PAGE_SIZE, cap - items.length), 1) };
+    if (cursor) options.cursor = cursor;
+    const page = await base44.entities.Transaction.filter(query, options);
+    items.push(...(page.items || []));
+    cursor = page.has_more ? page.next_cursor : null;
+    guard += 1;
+  } while (cursor && items.length < cap && guard < 10);
+
+  return items;
 }
 
 export function useCategories() {

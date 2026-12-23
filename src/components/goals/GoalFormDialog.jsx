@@ -30,7 +30,7 @@ export default function GoalFormDialog({ goal, onClose }) {
     } else {
       await base44.entities.Goal.create({ ...payload, saved_amount: 0, archived: false });
     }
-    queryClient.invalidateQueries(['goals']);
+    queryClient.invalidateQueries({ queryKey: ['goals'] });
     setSaving(false);
     onClose();
   };

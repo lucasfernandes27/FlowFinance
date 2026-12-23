@@ -33,7 +33,7 @@ export default function QuickCategoryDialog({ transaction, categories = [], onCl
         () => base44.entities.Transaction.update(transaction.id, patch),
       );
     } finally {
-      queryClient.invalidateQueries(['transactions']);
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
       setSavingId('');
     }
     onClose();

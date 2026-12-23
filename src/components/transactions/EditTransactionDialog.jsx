@@ -43,7 +43,7 @@ export default function EditTransactionDialog({ transaction, categories = [], pl
       payload.place_name = places.find(p => p.id === placeId)?.name || '';
     }
     await base44.entities.Transaction.update(transaction.id, payload);
-    queryClient.invalidateQueries(['transactions']);
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
     setSaving(false);
     onClose();
   };

@@ -77,7 +77,7 @@ export default function Summary() {
         shift: 0,
       });
       const summary = response.data.summary;
-      queryClient.invalidateQueries(['summaries', periodType]);
+      queryClient.invalidateQueries({ queryKey: ['summaries', periodType] });
       setSelectedSummary(summary);
     } catch (error) {
       console.error(error);

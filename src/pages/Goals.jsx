@@ -5,6 +5,7 @@ import { useGoals } from '@/hooks/useFinanceData';
 import { formatCurrency, roundMoney, sumAmounts } from '@/lib/format';
 import GoalCard from '@/components/goals/GoalCard';
 import GoalFormDialog from '@/components/goals/GoalFormDialog';
+import GoalSimulator from '@/components/goals/GoalSimulator';
 import { LoadingState } from '@/components/ui/PageState';
 import { optimisticUpdateList, removeById, patchById } from '@/lib/optimistic';
 import { ChevronLeft, Plus, Target } from 'lucide-react';
@@ -29,7 +30,7 @@ export default function Goals() {
         () => base44.entities.Goal.update(goal.id, next),
       );
     } finally {
-      queryClient.invalidateQueries(['goals']);
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
     }
   };
 
@@ -42,7 +43,7 @@ export default function Goals() {
         () => base44.entities.Goal.delete(goal.id),
       );
     } finally {
-      queryClient.invalidateQueries(['goals']);
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
     }
   };
 
@@ -97,6 +98,8 @@ export default function Goals() {
           ))}
         </div>
       )}
+
+      <GoalSimulator goals={goals} />
 
       {formGoal && <GoalFormDialog goal={formGoal.id ? formGoal : null} onClose={() => setFormGoal(null)} />}
     </div>

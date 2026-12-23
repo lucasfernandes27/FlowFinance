@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { useCategories, usePlannedBudgets, usePlaces } from '@/hooks/useFinanceData';
+import { useCategories, usePlannedBudgets, usePlaces, useRecentTransactions } from '@/hooks/useFinanceData';
+import { suggestCategories } from '@/lib/suggestCategory';
 import { PAYMENT_METHODS, COLOR_PALETTE, ICON_OPTIONS, EXPENSE_KIND, INCOME_KIND } from '@/lib/categories';
 import { kindOf } from '@/lib/categoryUtils';
 import { todayStr, roundMoney } from '@/lib/format';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState } from '@/components/ui/PageState';
 import BottomSheetSelect from '@/components/ui/BottomSheetSelect';
-import { ChevronLeft, Check, X, FileText } from 'lucide-react';
+import { ChevronLeft, Check, X, FileText, Sparkles } from 'lucide-react';
 
 const TYPE_OPTIONS = [
   { value: EXPENSE_KIND, label: 'Despesa' },
@@ -22,6 +23,7 @@ export default function AddExpense() {
   const { data: categories = [], isLoading: loading } = useCategories();
   const { data: plannedBudgets = [] } = usePlannedBudgets();
   const { data: places = [] } = usePlaces();
+  const { data: history = [] } = useRecentTransactions(100);
 
   const [txnType, setTxnType] = useState(EXPENSE_KIND);
   const [saving, setSaving] = useState(false);
@@ -44,6 +46,12 @@ export default function AddExpense() {
 
   const isIncome = txnType === INCOME_KIND;
   const typeCategories = categories.filter(cat => kindOf(cat) === txnType);
+
+  // Sugestão local a partir do histórico; só entra na categoria após o toque do usuário.
+  const suggestions = useMemo(
+    () => suggestCategories({ description, location, history, categories, type: txnType }),
+    [description, location, history, categories, txnType],
+  );
 
   const handleTypeChange = (value) => {
     setTxnType(value);
@@ -74,7 +82,7 @@ export default function AddExpense() {
       }
 
       await base44.entities.Transaction.create(payload);
-      queryClient.invalidateQueries(['transactions']);
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
       navigate('/');
     } catch (error) {
       console.error(error);
@@ -88,7 +96,7 @@ export default function AddExpense() {
       const created = await base44.entities.Category.create({
         name: newCatName, color: newCatColor, icon: newCatIcon, is_default: false, kind: txnType,
       });
-      queryClient.invalidateQueries(['categories']);
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
       setSelectedCat(created);
       setShowNewCat(false);
       setNewCatName('');
@@ -101,7 +109,7 @@ export default function AddExpense() {
     if (!newPlaceName) return;
     try {
       const created = await base44.entities.Place.create({ name: newPlaceName });
-      queryClient.invalidateQueries(['places']);
+      queryClient.invalidateQueries({ queryKey: ['places'] });
       setSelectedPlace(created.id);
       setShowNewPlace(false);
       setNewPlaceName('');
@@ -171,6 +179,30 @@ export default function AddExpense() {
           </button>
         </div>
       </Section>
+
+      {suggestions.length > 0 && (
+        <div className="-mt-2 mb-4">
+          <p className="text-xs text-slate-400 mb-1.5">Sugestões pelo seu histórico</p>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map(suggestion => (
+              <button
+                key={suggestion.category.id}
+                onClick={() => setSelectedCat(suggestion.category)}
+                aria-label={`Usar categoria ${suggestion.category.name}`}
+                className={`flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border text-xs ${
+                  selectedCat?.id === suggestion.category.id
+                    ? 'border-primary bg-primary/5 text-primary font-medium'
+                    : 'border-slate-200 bg-white text-slate-600'
+                }`}
+              >
+                <Sparkles size={13} />
+                {suggestion.category.name}
+                <span className="text-slate-400">· {suggestion.reason}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showNewCat && (
         <div className="mb-4 p-4 bg-white rounded-2xl border border-slate-100 space-y-3">

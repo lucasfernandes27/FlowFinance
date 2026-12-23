@@ -27,7 +27,7 @@ import ForecastCard from '@/components/dashboard/ForecastCard';
 import CardsBillsLinks from '@/components/dashboard/CardsBillsLinks';
 import { Link } from 'react-router-dom';
 import useRecurringRunner from '@/hooks/useRecurringRunner';
-import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle, Sparkles } from 'lucide-react';
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -102,7 +102,7 @@ export default function Dashboard() {
         () => base44.entities.Transaction.delete(txn.id),
       );
     } finally {
-      queryClient.invalidateQueries(['transactions']);
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
     }
   }, [queryClient]);
 
@@ -118,7 +118,16 @@ export default function Dashboard() {
           <p className="text-sm text-slate-400">Resumo de</p>
           <h1 className="text-xl font-bold text-slate-900">{getMonthNameFull(now.getMonth())} {now.getFullYear()}</h1>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-1">
+          <Link
+            to="/assistente"
+            aria-label="Abrir assistente financeiro"
+            className="flex items-center justify-center min-w-11 min-h-11 text-slate-400"
+          >
+            <Sparkles size={18} />
+          </Link>
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="bg-gradient-to-br from-primary to-blue-600 rounded-3xl p-5 text-white shadow-lg shadow-primary/20">

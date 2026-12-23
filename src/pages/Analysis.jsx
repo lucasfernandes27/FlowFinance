@@ -10,6 +10,8 @@ import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import { useCardsAndBills } from '@/hooks/useCardsData';
 import { cardsExpensesCentsForMonth, invoicesAsExpenses } from '@/lib/cards';
+import { buildReportRows } from '@/lib/report';
+import ReportSection from '@/components/analysis/ReportSection';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, MapPin, Lightbulb } from 'lucide-react';
 
 const EVOLUTION_MONTHS = 6;
@@ -43,6 +45,15 @@ export default function Analysis() {
   const monthKey = `${selYear}-${String(selMonth + 1).padStart(2, '0')}`;
   const cardExpenses = useMemo(() => invoicesAsExpenses(cards, purchases, monthKey), [cards, purchases, monthKey]);
   const cardCents = useMemo(() => cardsExpensesCentsForMonth(cards, purchases, monthKey), [cards, purchases, monthKey]);
+
+  const monthTransactions = useMemo(
+    () => rangeTransactions.filter(t => inMonth(t, selYear, selMonth)),
+    [rangeTransactions, selYear, selMonth],
+  );
+  const reportRows = useMemo(
+    () => buildReportRows({ transactions: monthTransactions, cardExpenses }),
+    [monthTransactions, cardExpenses],
+  );
 
   const monthData = useMemo(() => {
     const monthExpenses = [...expenses.filter(t => inMonth(t, selYear, selMonth)), ...cardExpenses];
@@ -229,6 +240,12 @@ export default function Analysis() {
           </div>
         </div>
       )}
+
+      <ReportSection
+        rows={reportRows}
+        periodLabel={`${getMonthNameFull(selMonth)} ${selYear}`}
+        periodKey={monthKey}
+      />
     </div>
     </PullToRefresh>
   );

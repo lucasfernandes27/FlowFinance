@@ -32,6 +32,7 @@ const Profile = lazy(() => import('@/pages/Profile'));
 const ConnectedAccounts = lazy(() => import('@/pages/ConnectedAccounts'));
 const Cards = lazy(() => import('@/pages/Cards'));
 const Bills = lazy(() => import('@/pages/Bills'));
+const Assistant = lazy(() => import('@/pages/Assistant'));
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -74,6 +75,7 @@ const AuthenticatedApp = () => {
           <Route path="/contas" element={<ConnectedAccounts />} />
           <Route path="/cartoes" element={<Cards />} />
           <Route path="/contas-a-pagar" element={<Bills />} />
+          <Route path="/assistente" element={<Assistant />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

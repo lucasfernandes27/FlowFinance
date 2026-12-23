@@ -21,8 +21,8 @@ export default function Recurring() {
   useRecurringRunner();
 
   const refresh = () => {
-    queryClient.invalidateQueries(['recurring']);
-    queryClient.invalidateQueries(['transactions']);
+    queryClient.invalidateQueries({ queryKey: ['recurring'] });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
   };
 
   const toggleActive = async (item) => {

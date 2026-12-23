@@ -15,8 +15,8 @@ export default function useRecurringRunner() {
     runDueRecurrences(items)
       .then(count => {
         if (count > 0) {
-          queryClient.invalidateQueries(['transactions']);
-          queryClient.invalidateQueries(['recurring']);
+          queryClient.invalidateQueries({ queryKey: ['transactions'] });
+          queryClient.invalidateQueries({ queryKey: ['recurring'] });
         }
       })
       .catch(error => console.error(error));

@@ -66,8 +66,8 @@ export default function PlannedBudgets() {
           planned_value: parseFloat(item.planned_value),
         }))
       );
-      queryClient.invalidateQueries(['plannedBudgets']);
-      queryClient.invalidateQueries(['budgetItems', budget.id]);
+      queryClient.invalidateQueries({ queryKey: ['plannedBudgets'] });
+      queryClient.invalidateQueries({ queryKey: ['budgetItems', budget.id] });
       navigate(`/orcamento-planejado/${budget.id}`);
     } catch (error) {
       console.error(error);

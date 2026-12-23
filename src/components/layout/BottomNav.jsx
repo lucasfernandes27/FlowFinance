@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Home, BarChart3, Wallet, Menu, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const MORE_PATHS = ['/perfil', '/contas', '/orcamento', '/resumo', '/metas', '/recorrentes', '/cartoes', '/contas-a-pagar'];
+const MORE_PATHS = ['/perfil', '/contas', '/orcamento', '/resumo', '/metas', '/recorrentes', '/cartoes', '/contas-a-pagar', '/assistente'];
 
 function tabForPath(pathname) {
   if (pathname === '/') return '/';

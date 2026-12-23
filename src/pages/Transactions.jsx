@@ -80,7 +80,7 @@ export default function Transactions() {
         () => base44.entities.Transaction.delete(txn.id),
       );
     } finally {
-      queryClient.invalidateQueries(['transactions']);
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
     }
   };
 

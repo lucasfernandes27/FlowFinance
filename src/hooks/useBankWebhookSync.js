@@ -10,7 +10,7 @@ export default function useBankWebhookSync() {
 
   useEffect(() => {
     const unsubscribe = base44.entities.BankConnection.subscribe(() => {
-      queryClient.invalidateQueries(['bank']);
+      queryClient.invalidateQueries({ queryKey: ['bank'] });
     });
     return unsubscribe;
   }, [queryClient]);
@@ -27,10 +27,10 @@ export default function useBankWebhookSync() {
 
       try {
         await base44.functions.invoke('bankSync', { connectionId: connection.id });
-        queryClient.invalidateQueries(['bank']);
-        queryClient.invalidateQueries(['transactions']);
+        queryClient.invalidateQueries({ queryKey: ['bank'] });
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
       } catch {
-        queryClient.invalidateQueries(['bank']);
+        queryClient.invalidateQueries({ queryKey: ['bank'] });
       }
     });
   }, [connections, queryClient]);

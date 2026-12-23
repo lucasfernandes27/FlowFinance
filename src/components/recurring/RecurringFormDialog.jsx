@@ -41,7 +41,7 @@ export default function RecurringFormDialog({ item, categories = [], onClose }) 
     } else {
       await base44.entities.Recurring.create({ ...payload, active: true });
     }
-    queryClient.invalidateQueries(['recurring']);
+    queryClient.invalidateQueries({ queryKey: ['recurring'] });
     setSaving(false);
     onClose();
   };

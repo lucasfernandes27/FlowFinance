@@ -14,6 +14,7 @@ const LINKS = [
   { to: '/transacoes', label: 'Lançamentos', icon: Wallet },
   { to: '/cartoes', label: 'Cartões', icon: CreditCard },
   { to: '/contas-a-pagar', label: 'Contas a pagar e receber', icon: CalendarClock },
+  { to: '/assistente', label: 'Assistente financeiro', icon: Sparkles },
   { to: '/analise', label: 'Análise mensal', icon: BarChart3 },
   { to: '/orcamento', label: 'Orçamento e limites', icon: PiggyBank },
   { to: '/orcamento-planejado', label: 'Orçamentos planejados', icon: FileText },
