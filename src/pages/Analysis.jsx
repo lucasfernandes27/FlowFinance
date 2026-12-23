@@ -8,6 +8,8 @@ import CategoryDonut from '@/components/charts/CategoryDonut';
 import MonthlyBars from '@/components/charts/MonthlyBars';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import { LoadingState, ErrorState } from '@/components/ui/PageState';
+import { useCardsAndBills } from '@/hooks/useCardsData';
+import { cardsExpensesCentsForMonth, invoicesAsExpenses } from '@/lib/cards';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, MapPin, Lightbulb } from 'lucide-react';
 
 const EVOLUTION_MONTHS = 6;
@@ -37,8 +39,13 @@ export default function Analysis() {
 
   const expenses = useMemo(() => rangeTransactions.filter(isExpense), [rangeTransactions]);
 
+  const { cards, purchases } = useCardsAndBills();
+  const monthKey = `${selYear}-${String(selMonth + 1).padStart(2, '0')}`;
+  const cardExpenses = useMemo(() => invoicesAsExpenses(cards, purchases, monthKey), [cards, purchases, monthKey]);
+  const cardCents = useMemo(() => cardsExpensesCentsForMonth(cards, purchases, monthKey), [cards, purchases, monthKey]);
+
   const monthData = useMemo(() => {
-    const monthExpenses = expenses.filter(t => inMonth(t, selYear, selMonth));
+    const monthExpenses = [...expenses.filter(t => inMonth(t, selYear, selMonth)), ...cardExpenses];
     const total = sumAmounts(monthExpenses.map(t => t.amount));
 
     return {
@@ -47,21 +54,21 @@ export default function Analysis() {
       byPlace: groupByPlace(monthExpenses),
       topLocations: groupByLocation(monthExpenses).slice(0, 5),
     };
-  }, [expenses, categories, selMonth, selYear]);
+  }, [expenses, categories, selMonth, selYear, cardExpenses]);
 
   const evolution = useMemo(() => {
     const months = [];
     for (let i = EVOLUTION_MONTHS - 1; i >= 0; i--) {
       const d = new Date(selYear, selMonth - i, 1);
-      const total = sumAmounts(
-        expenses
-          .filter(t => inMonth(t, d.getFullYear(), d.getMonth()))
-          .map(t => t.amount),
-      );
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const total = sumAmounts([
+        ...expenses.filter(t => inMonth(t, d.getFullYear(), d.getMonth())).map(t => t.amount),
+        cardsExpensesCentsForMonth(cards, purchases, key) / 100,
+      ]);
       months.push({ label: getMonthName(d.getMonth()), value: total, isCurrent: i === 0 });
     }
     return months;
-  }, [expenses, selMonth, selYear]);
+  }, [expenses, selMonth, selYear, cards, purchases]);
 
   const insights = useMemo(() => {
     const result = [];
@@ -134,6 +141,9 @@ export default function Analysis() {
       <div className="bg-white rounded-2xl p-5 border border-slate-100 text-center">
         <p className="text-sm text-slate-400">Total gasto</p>
         <p className="text-3xl font-bold text-slate-900 mt-1">{formatCurrency(monthData.total)}</p>
+        {cardCents > 0 && (
+          <p className="text-xs text-slate-400 mt-1">Inclui {formatCurrency(cardCents / 100)} de faturas de cartão</p>
+        )}
       </div>
 
       {monthData.byCategory.length > 0 && (

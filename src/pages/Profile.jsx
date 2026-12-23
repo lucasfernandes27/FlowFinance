@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import {
   Wallet, BarChart3, PiggyBank, FileText, Sparkles,
   Target, Repeat, LogOut, ChevronRight, User as UserIcon, Landmark, Palette,
-  Trash2, AlertTriangle,
+  Trash2, AlertTriangle, CreditCard, CalendarClock,
 } from 'lucide-react';
 import ThemeOptions from '@/components/theme/ThemeOptions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 const LINKS = [
   { to: '/contas', label: 'Contas conectadas', icon: Landmark },
   { to: '/transacoes', label: 'Lançamentos', icon: Wallet },
+  { to: '/cartoes', label: 'Cartões', icon: CreditCard },
+  { to: '/contas-a-pagar', label: 'Contas a pagar e receber', icon: CalendarClock },
   { to: '/analise', label: 'Análise mensal', icon: BarChart3 },
   { to: '/orcamento', label: 'Orçamento e limites', icon: PiggyBank },
   { to: '/orcamento-planejado', label: 'Orçamentos planejados', icon: FileText },

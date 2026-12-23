@@ -19,6 +19,12 @@ import { LoadingState, ErrorState } from '@/components/ui/PageState';
 import ThemeToggle from '@/components/theme/ThemeToggle';
 import PullToRefresh from '@/components/ui/PullToRefresh';
 import { optimisticUpdateList, removeById } from '@/lib/optimistic';
+import { useCardsAndBills } from '@/hooks/useCardsData';
+import { cardsExpensesCentsForMonth, formatCents, invoicesAsExpenses } from '@/lib/cards';
+import { billAlerts, billsTotalCents, isBillSettled } from '@/lib/bills';
+import { buildForecast } from '@/lib/forecast';
+import ForecastCard from '@/components/dashboard/ForecastCard';
+import CardsBillsLinks from '@/components/dashboard/CardsBillsLinks';
 import { Link } from 'react-router-dom';
 import useRecurringRunner from '@/hooks/useRecurringRunner';
 import { AlertTriangle, ChevronRight, Wallet, MapPin, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
@@ -38,21 +44,49 @@ export default function Dashboard() {
   const { data: recentTransactions = [] } = useRecentTransactions(6);
   const { data: budget, isLoading: budgetLoading } = useBudget();
   const { data: places = [] } = usePlaces();
+  const { cards, purchases, bills, recurring } = useCardsAndBills();
+
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   useRecurringRunner();
 
   const loading = catLoading || txnLoading || budgetLoading;
 
   const monthExpenses = useMemo(() => monthTransactions.filter(isExpense), [monthTransactions]);
-  const totalSpent = useMemo(() => sumAmounts(monthExpenses.map(t => t.amount)), [monthExpenses]);
+  const cashSpent = useMemo(() => sumAmounts(monthExpenses.map(t => t.amount)), [monthExpenses]);
+  // Parcelas das faturas com vencimento neste mês entram uma única vez.
+  const cardExpenses = useMemo(() => invoicesAsExpenses(cards, purchases, monthKey), [cards, purchases, monthKey]);
+  const cardCents = useMemo(() => cardsExpensesCentsForMonth(cards, purchases, monthKey), [cards, purchases, monthKey]);
+  const totalSpent = useMemo(() => sumAmounts([cashSpent, cardCents / 100]), [cashSpent, cardCents]);
   const totalIncome = useMemo(
     () => sumAmounts(monthTransactions.filter(isIncome).map(t => t.amount)),
     [monthTransactions],
   );
   const balance = useMemo(() => sumAmounts([totalIncome, -totalSpent]), [totalIncome, totalSpent]);
 
-  const categoryBreakdown = useMemo(() => groupByCategory(monthExpenses, categories), [monthExpenses, categories]);
-  const placeBreakdown = useMemo(() => groupByPlace(monthExpenses), [monthExpenses]);
+  const breakdownSource = useMemo(() => [...monthExpenses, ...cardExpenses], [monthExpenses, cardExpenses]);
+  const categoryBreakdown = useMemo(() => groupByCategory(breakdownSource, categories), [breakdownSource, categories]);
+  const placeBreakdown = useMemo(() => groupByPlace(breakdownSource), [breakdownSource]);
+
+  // A previsão parte do saldo em caixa (sem faturas) para não contar a fatura duas vezes.
+  const forecast = useMemo(
+    () => buildForecast({
+      balanceCents: Math.round(sumAmounts([totalIncome, -cashSpent]) * 100),
+      bills,
+      cards,
+      purchases,
+      recurring,
+    }),
+    [totalIncome, cashSpent, bills, cards, purchases, recurring],
+  );
+  const billsOpenCents = useMemo(
+    () => billsTotalCents(bills.filter(bill => !isBillSettled(bill) && String(bill.due_date || '').slice(0, 7) === monthKey)),
+    [bills, monthKey],
+  );
+  const alertCount = useMemo(() => {
+    const alerts = billAlerts(bills);
+    return alerts.today.length + alerts.next7.length + alerts.overdue.length;
+  }, [bills]);
 
   const percentage = budget && budget.monthly_limit > 0 ? (totalSpent / budget.monthly_limit) * 100 : 0;
   const showAlert = budget && percentage >= (budget.alert_threshold || 80);
@@ -108,6 +142,10 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {cardCents > 0 && (
+          <p className="text-xs text-white/70 mt-2">Inclui {formatCents(cardCents)} de faturas de cartão.</p>
+        )}
+
         {budget ? (
           <p className="text-sm text-white/80 mt-3">
             Resta {formatCurrency(Math.max(budget.monthly_limit - totalSpent, 0))} de {formatCurrency(budget.monthly_limit)}
@@ -127,6 +165,10 @@ export default function Dashboard() {
       )}
 
       {budget && <BudgetProgress spent={totalSpent} limit={budget.monthly_limit} threshold={budget.alert_threshold || 80} />}
+
+      <CardsBillsLinks cardCents={cardCents} billsOpenCents={billsOpenCents} alertCount={alertCount} />
+
+      <ForecastCard forecast={forecast} />
 
       <LinkedAccounts />
       <PendingBankNotice />
